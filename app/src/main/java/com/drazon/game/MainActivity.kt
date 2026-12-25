@@ -12,6 +12,8 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -115,6 +117,21 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun DrazonGame() {
     val context = LocalContext.current
+    val activity = context as ComponentActivity
+    var appInForeground by remember {
+        mutableStateOf(activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(activity) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> appInForeground = true
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> appInForeground = false
+                else -> Unit
+            }
+        }
+        activity.lifecycle.addObserver(observer)
+        onDispose { activity.lifecycle.removeObserver(observer) }
+    }
     val prefs = remember { context.getSharedPreferences("drazon_game", 0) }
     var xp by remember { mutableIntStateOf(prefs.getInt("xp", 0)) }
     var wins by remember { mutableIntStateOf(prefs.getInt("wins", 0)) }
@@ -146,9 +163,9 @@ fun DrazonGame() {
     val textColor = if (monochrome) Color(0xFFF5F5F5) else ink
     val uiPalette = if (monochrome) listOf(Color(0xFFBDBDBD), Color(0xFF8E8E8E), Color(0xFFE0E0E0), Color(0xFF9E9E9E), Color(0xFF686868)) else palette
 
-    DisposableEffect(musicEnabled) {
+    DisposableEffect(musicEnabled, appInForeground) {
         var musicTrack: AudioTrack? = null
-        if (musicEnabled) {
+        if (musicEnabled && appInForeground) {
             val sampleRate = 22050
             val seconds = 8
             val sampleCount = sampleRate * seconds
