@@ -85,9 +85,9 @@ fun DrazonGame() {
     var scenarioIndex by remember { mutableIntStateOf(prefs.getInt("scenario", 0) % scenarios.size) }
     var scenarioChoice by remember { mutableStateOf("") }
     var scenarioAnswered by remember { mutableStateOf(false) }
-    val questionBankVersion = prefs.getInt("question_bank_version", 0)
-    if (questionBankVersion != 2) {
-        prefs.edit().remove("completed").putInt("question_bank_version", 2).apply()
+    val questionBankVersion = prefs.getInt("question_bank_version", 3)
+    if (questionBankVersion != 3) {
+        prefs.edit().remove("completed").putInt("question_bank_version", 3).apply()
     }
     val completed = remember {
         mutableStateListOf<Int>().also { list ->
@@ -214,7 +214,7 @@ fun DrazonGame() {
                                             border = BorderStroke(if (isChosen) 3.dp else 1.dp, if (isChosen) uiPalette[avatar] else Color(0xFFE7EAF5)),
                                             shadowElevation = if (isChosen) 4.dp else 1.dp) {
                                             Column(Modifier.padding(vertical = 22.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                CharacterPortrait(avatarType = avatar, modifier = Modifier.size(width = 116.dp, height = 142.dp))
+                                                CharacterPortrait(avatarType = avatar, modifier = Modifier.size(104.dp))
                                                 Text(if (english) { if (avatar == 0) "BOY HERO" else "GIRL HERO" } else { if (avatar == 0) "قهرمان پسر" else "قهرمان دختر" }, color = textColor, fontWeight = FontWeight.Black)
                                                 Text(if (isChosen) (if (english) "SELECTED ✓" else "انتخاب شد ✓") else (if (english) "TAP TO SELECT" else "برای انتخاب بزن"), color = uiPalette[avatar], fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             }
@@ -254,14 +254,14 @@ fun DrazonGame() {
                                     Text("⭐ " + xp + " XP     🏅 " + wins, color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            item { GameCard(2, "🧠", if (english) "TRADER TEST • 200 QUESTIONS" else "آزمون تریدر • ۲۰۰ سؤال", if (english) "4 difficulty tiers • 200 questions" else "۴ سطح دشواری • ۲۰۰ سؤال آموزشی", monochrome) { page = "academy" } }
+                            item { GameCard(2, "🧠", if (english) "TRADER TEST • 100 QUESTIONS" else "آزمون تریدر • ۱۰۰ سؤال", if (english) "4 tiers • 25 questions each • 100 total" else "۴ سطح • هر سطح ۲۵ سؤال • مجموعاً ۱۰۰ سؤال", monochrome) { page = "academy" } }
                             item { GameCard(3, "📈", if (english) "MARKET PREDICTION • 40 SCENARIOS" else "چالش پیش‌بینی بازار • ۴۰ سناریو", if (english) "40 virtual scenarios • 4 difficulty tiers" else "۴۰ سناریوی مجازی • ۴ سطح دشواری", monochrome) { page = "trade"; scenarioAnswered = false; scenarioChoice = "" } }
                             item { GameCard(4, "🎮", if (english) "TRADER MISSIONS • 40 MISSIONS" else "مأموریت معامله‌گر • ۴۰ مأموریت", if (english) "Mission content is being built" else "مراحل مأموریت هنوز در حال ساخت است", monochrome) { page = "map" } }
                             item { GameCard(1, "🗺️", if (english) "3D adventure world" else "جهان ماجراجویی سه‌بعدی", if (english) "Explore the five golden regions" else "کشف پنج منطقه جزایر طلایی", monochrome) { page = "map" } }
                         }
                         "academy" -> {
                             item { Text(if (english) "TRADING ACADEMY" else "آکادمی معامله‌گری", color = textColor, fontSize = 21.sp, fontWeight = FontWeight.Black) }
-                            item { Text(if (english) completed.size.toString() + " of 200 questions completed" else completed.size.toString() + " از ۲۰۰ سؤال تکمیل شده", color = uiPalette[1], fontWeight = FontWeight.Bold) }
+                            item { Text(if (english) completed.size.toString() + " of 100 questions completed" else completed.size.toString() + " از ۱۰۰ سؤال تکمیل شده", color = uiPalette[1], fontWeight = FontWeight.Bold) }
                             items(lessons.size) { index ->
                                 val lesson = lessons[index]
                                 GameCard(index, if (completed.contains(index)) "✅" else "📘",
@@ -371,7 +371,7 @@ fun DrazonGame() {
                             item { Text(if (english) "SETTINGS" else "تنظیمات", color = textColor, fontSize = 23.sp, fontWeight = FontWeight.Black) }
                             item {
                                 Column(Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(24.dp)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                    CharacterPortrait(avatarType = avatarType, modifier = Modifier.size(width = 150.dp, height = 178.dp))
+                                    CharacterPortrait(avatarType = avatarType, modifier = Modifier.size(104.dp))
                                     Text(playerName.ifBlank { if (english) "Your hero" else "قهرمان تو" }, color = textColor, fontSize = 22.sp, fontWeight = FontWeight.Black)
                                     Text(if (english) "YOUR MEDALS" else "مدال‌های من", color = textColor, fontWeight = FontWeight.Bold)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -463,38 +463,35 @@ fun DrazonGame() {
 @Composable
 private fun CharacterPortrait(avatarType: Int, modifier: Modifier = Modifier) {
     val female = avatarType == 1
-    val accent = if (female) Color(0xFFB85E9A) else Color(0xFF397EAE)
-    val backdrop = if (female) listOf(Color(0xFFF9E5F1), Color(0xFFE6DDFB))
-        else listOf(Color(0xFFDDF2F8), Color(0xFFDCE6FA))
-    Box(modifier.background(Brush.linearGradient(backdrop), RoundedCornerShape(22.dp))) {
+    val backdrop = if (female) listOf(Color(0xFFFFE5F2), Color(0xFFE9DFFF))
+        else listOf(Color(0xFFDDF6FF), Color(0xFFE2E9FF))
+    Box(modifier.background(Brush.linearGradient(backdrop), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val cx = size.width * 0.5f
-            val headY = size.height * 0.34f
-            val headR = size.width * 0.17f
+            val cy = size.height * 0.49f
+            val r = size.minDimension * 0.34f
             val skin = Color(0xFFE8B995)
             val hair = if (female) Color(0xFF60445A) else Color(0xFF443B38)
-            val shirt = if (female) Color(0xFFB85E9A) else Color(0xFF397EAE)
-            drawRoundRect(shirt, topLeft = Offset(size.width * 0.23f, size.height * 0.62f),
-                size = Size(size.width * 0.54f, size.height * 0.34f))
-            drawRoundRect(skin, topLeft = Offset(cx - headR * 0.30f, headY + headR * 0.70f),
-                size = Size(headR * 0.60f, headR * 0.62f))
-            drawCircle(skin, radius = headR, center = Offset(cx, headY))
-            drawArc(hair, 180f, 180f, true,
-                topLeft = Offset(cx - headR, headY - headR * 0.98f),
-                size = Size(headR * 2f, headR * 1.95f))
+            // A clean head-only portrait: no torso, clothing, labels or decorative text.
             if (female) {
-                drawRoundRect(hair, topLeft = Offset(cx - headR * 1.05f, headY - headR * 0.05f),
-                    size = Size(headR * 0.30f, headR * 1.95f))
-                drawRoundRect(hair, topLeft = Offset(cx + headR * 0.75f, headY - headR * 0.05f),
-                    size = Size(headR * 0.30f, headR * 1.95f))
+                drawCircle(hair, radius = r * 1.10f, center = Offset(cx, cy + r * 0.02f))
+            } else {
+                drawArc(hair, 180f, 180f, true,
+                    topLeft = Offset(cx-r, cy-r*1.03f), size = Size(r*2f, r*1.45f))
             }
-            drawCircle(Color(0xFF44352F), radius = headR * 0.07f, center = Offset(cx - headR * 0.35f, headY))
-            drawCircle(Color(0xFF44352F), radius = headR * 0.07f, center = Offset(cx + headR * 0.35f, headY))
-            drawRoundRect(accent.copy(alpha = 0.25f), topLeft = Offset(size.width * 0.12f, size.height * 0.90f),
-                size = Size(size.width * 0.76f, size.height * 0.055f))
+            drawCircle(skin, radius = r * 0.91f, center = Offset(cx, cy + r * 0.08f))
+            drawArc(hair, 180f, 180f, true,
+                topLeft = Offset(cx-r*0.94f, cy-r*0.94f), size = Size(r*1.88f, r*1.12f))
+            if (female) {
+                drawRoundRect(hair, topLeft = Offset(cx-r*0.98f, cy-r*0.05f),
+                    size = Size(r*0.30f, r*1.28f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r*0.14f))
+                drawRoundRect(hair, topLeft = Offset(cx+r*0.68f, cy-r*0.05f),
+                    size = Size(r*0.30f, r*1.28f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r*0.14f))
+            }
+            drawCircle(Color(0xFF44352F), radius = r*0.065f, center = Offset(cx-r*0.32f, cy+r*0.12f))
+            drawCircle(Color(0xFF44352F), radius = r*0.065f, center = Offset(cx+r*0.32f, cy+r*0.12f))
+            drawLine(Color(0xFF9B6255), Offset(cx-r*0.12f,cy+r*0.48f), Offset(cx+r*0.12f,cy+r*0.48f), strokeWidth = r*0.035f)
         }
-        Text(if (female) "HEROINE" else "HERO", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
-            color = Color(0xFF26345A), fontSize = 9.sp, fontWeight = FontWeight.Black)
     }
 }
 
