@@ -42,70 +42,8 @@ private val ink = Color(0xFF26345A)
 private val bg = Color(0xFFF4F8FF)
 private val palette = listOf(Color(0xFF42C9F5), Color(0xFF9475FF), Color(0xFF38E2C2), Color(0xFFFFA64D), Color(0xFFFF79B7))
 
-private data class Lesson(
-    val fa: String, val en: String, val bodyFa: String, val bodyEn: String,
-    val questionFa: String, val questionEn: String, val optionsFa: List<String>,
-    val optionsEn: List<String>, val answer: Int, val explainFa: String, val explainEn: String
-)
-
-private val lessons = listOf(
-    Lesson("آشنایی با کندل‌ها", "Candlestick basics",
-        "هر کندل چهار داده دارد: بازشدن، بسته‌شدن، بیشترین و کمترین قیمت. بدنه فاصله قیمت باز و بسته‌شدن را نشان می‌دهد و سایه‌ها محدوده حرکت را مشخص می‌کنند. کندل به‌تنهایی سیگنال قطعی نیست.",
-        "A candle shows open, close, high and low. Its body represents the open-to-close range; wicks show the extremes. One candle alone is never a guaranteed signal.",
-        "اگر قیمت بسته‌شدن بالاتر از بازشدن باشد، کندل معمولاً چه نوعی است؟", "When close is above open, what type of candle is it?",
-        listOf("صعودی / سبز", "نزولی / قرمز", "بدون بدنه"), listOf("Bullish / green", "Bearish / red", "No body"), 0,
-        "درست است؛ بسته‌شدن بالاتر از بازشدن یعنی فشار خریداران در آن بازه بیشتر بوده است.",
-        "Correct. A close above the open means buyers dominated that candle's period."),
-    Lesson("تشخیص روند بازار", "Market trend",
-        "روند صعودی معمولاً با سقف‌ها و کف‌های بالاتر ساخته می‌شود. روند نزولی سقف‌ها و کف‌های پایین‌تر دارد. اگر ساختار مشخصی نباشد، بازار می‌تواند خنثی و نوسانی باشد.",
-        "An uptrend generally forms higher highs and higher lows. A downtrend forms lower highs and lower lows. Without a clear structure, the market may be ranging.",
-        "کدام ساختار نشانه روند صعودی است؟", "Which structure suggests an uptrend?",
-        listOf("سقف و کف پایین‌تر", "سقف و کف بالاتر", "حرکت بی‌نظم"), listOf("Lower highs and lows", "Higher highs and lows", "Random movement"), 1,
-        "آفرین؛ توالی سقف‌ها و کف‌های بالاتر نشانه رایج ساختار صعودی است.",
-        "Correct. Higher highs and higher lows are a common bullish structure."),
-    Lesson("حمایت و مقاومت", "Support & resistance",
-        "حمایت ناحیه‌ای است که در گذشته تقاضا مانع افت بیشتر شده است. مقاومت ناحیه‌ای است که عرضه جلوی رشد را گرفته است. این نواحی محدوده‌اند، نه یک قیمت دقیق و جادویی.",
-        "Support is an area where demand previously slowed a decline. Resistance is an area where supply slowed a rise. Treat them as zones, not exact magical prices.",
-        "ناحیه‌ای که چند بار جلوی رشد قیمت را گرفته، چیست؟", "A zone that repeatedly stopped price from rising is:",
-        listOf("حمایت", "مقاومت", "حد ضرر"), listOf("Support", "Resistance", "Stop loss"), 1,
-        "درست است؛ توقف رشد در یک ناحیه معمولاً نشانه مقاومت است.",
-        "Correct. A zone that repeatedly caps advances is resistance."),
-    Lesson("مدیریت سرمایه", "Risk management",
-        "پیش از ورود، حد ضرر و مقدار ریسک را مشخص کن. ریسک هر معامله باید با اندازه حساب و برنامه معاملاتی هماهنگ باشد. برای جبران ضرر، حجم معامله را ناگهانی افزایش نده.",
-        "Define your stop and risk before entering. Position risk should fit your account and plan. Never suddenly increase size to recover a loss.",
-        "مهم‌ترین کار پیش از بازکردن معامله چیست؟", "What should you define before opening a trade?",
-        listOf("تعیین حد ضرر و ریسک", "دو برابر کردن حجم", "نادیده گرفتن برنامه"),
-        listOf("Set stop and risk", "Double the position", "Ignore the plan"), 0,
-        "عالیه؛ کنترل ریسک باید پیش از ورود مشخص شده باشد.",
-        "Exactly. Risk control belongs before the entry, not after it."),
-    Lesson("روان‌شناسی معامله‌گری", "Trading psychology",
-        "ترس از جا ماندن و انتقام از بازار می‌تواند تصمیم‌ها را خراب کند. به برنامه پایبند بمان، بعد از چند ضرر مکث کن و فقط به‌خاطر هیجان وارد معامله نشو.",
-        "Fear of missing out and revenge trading can damage decisions. Follow your plan, pause after losses and never enter just because of excitement.",
-        "بعد از یک ضرر غیرمنتظره، بهترین واکنش چیست؟", "After an unexpected loss, what is the best response?",
-        listOf("ورود فوری با حجم بیشتر", "مکث و بازبینی برنامه", "حذف حد ضرر"),
-        listOf("Immediately trade bigger", "Pause and review the plan", "Remove the stop"), 1,
-        "درست انتخاب کردی؛ مکث کمک می‌کند تصمیم بعدی احساسی نباشد.",
-        "Correct. A pause helps prevent the next decision from being emotional.")
-)
-
-private data class Scenario(val faTitle: String, val enTitle: String, val fa: String, val en: String, val answer: String, val whyFa: String, val whyEn: String)
-private val scenarios = listOf(
-    Scenario("روند صعودی با پولبک", "Uptrend pullback",
-        "طلا سقف و کف بالاتر ساخته و اکنون به حمایت برگشته؛ هنوز کندل تأییدی نداریم.",
-        "Gold made higher highs and lows, then returned to support. No confirmation candle yet.",
-        "WAIT", "تا زمان تأیید عجله نکن؛ صبر برای ورود بهتر بخشی از برنامه است.",
-        "Wait for confirmation. Patience is part of a trading plan."),
-    Scenario("شکست حمایت", "Support breakdown",
-        "قیمت زیر حمایت بسته شده، اما هنوز بازآزمایی یا تأیید شکست دیده نمی‌شود.",
-        "Price closed below support, but there is no retest or confirmation yet.",
-        "WAIT", "شکست اولیه همیشه معتبر نیست؛ منتظر تأیید یا بازآزمایی بمان.",
-        "An initial break can fail. Wait for confirmation or a retest."),
-    Scenario("رد قیمت در مقاومت", "Rejection at resistance",
-        "قیمت به مقاومت رسیده و نشانه رد قیمت دیده می‌شود؛ حد ضرر و نسبت سود به زیان را هم بررسی کن.",
-        "Price reached resistance and shows rejection. Still check your stop and reward-to-risk.",
-        "SELL", "در این سناریوی آموزشی، رد قیمت در مقاومت ایده فروش را تقویت می‌کند؛ تأیید و مدیریت ریسک لازم است.",
-        "In this learning scenario, rejection at resistance supports a sell idea; confirmation and risk control still matter.")
-)
+private val lessons = GameContent.lessons
+private val scenarios = GameContent.scenarios
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -312,14 +250,14 @@ fun DrazonGame() {
                                     Text("⭐ " + xp + " XP     🏅 " + wins, color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            item { GameCard(2, "🧠", if (english) "TRADER TEST • 100 QUESTIONS" else "آزمون تریدر • ۱۰۰ سؤال", if (english) "Playable learning set: 5 questions" else "محتوای قابل‌بازی فعلی: ۵ سؤال آموزشی", monochrome) { page = "academy" } }
-                            item { GameCard(3, "📈", if (english) "MARKET PREDICTION • 100 STAGES" else "چالش پیش‌بینی بازار • ۱۰۰ مرحله", if (english) "Playable sample set: 3 virtual scenarios" else "محتوای قابل‌بازی فعلی: ۳ سناریوی مجازی", monochrome) { page = "trade"; scenarioAnswered = false; scenarioChoice = "" } }
+                            item { GameCard(2, "🧠", if (english) "TRADER TEST • 200 QUESTIONS" else "آزمون تریدر • ۲۰۰ سؤال", if (english) "4 difficulty tiers • 200 questions" else "۴ سطح دشواری • ۲۰۰ سؤال آموزشی", monochrome) { page = "academy" } }
+                            item { GameCard(3, "📈", if (english) "MARKET PREDICTION • 40 SCENARIOS" else "چالش پیش‌بینی بازار • ۴۰ سناریو", if (english) "40 virtual scenarios • 4 difficulty tiers" else "۴۰ سناریوی مجازی • ۴ سطح دشواری", monochrome) { page = "trade"; scenarioAnswered = false; scenarioChoice = "" } }
                             item { GameCard(4, "🎮", if (english) "TRADER MISSIONS • 40 MISSIONS" else "مأموریت معامله‌گر • ۴۰ مأموریت", if (english) "Mission content is being built" else "مراحل مأموریت هنوز در حال ساخت است", monochrome) { page = "map" } }
                             item { GameCard(1, "🗺️", if (english) "3D adventure world" else "جهان ماجراجویی سه‌بعدی", if (english) "Explore the five golden regions" else "کشف پنج منطقه جزایر طلایی", monochrome) { page = "map" } }
                         }
                         "academy" -> {
                             item { Text(if (english) "TRADING ACADEMY" else "آکادمی معامله‌گری", color = textColor, fontSize = 21.sp, fontWeight = FontWeight.Black) }
-                            item { Text(if (english) completed.size.toString() + " of 5 lessons completed" else completed.size.toString() + " از ۵ درس تکمیل شده", color = uiPalette[1], fontWeight = FontWeight.Bold) }
+                            item { Text(if (english) completed.size.toString() + " of 200 questions completed" else completed.size.toString() + " از ۲۰۰ سؤال تکمیل شده", color = uiPalette[1], fontWeight = FontWeight.Bold) }
                             items(lessons.size) { index ->
                                 val lesson = lessons[index]
                                 GameCard(index, if (completed.contains(index)) "✅" else "📘",
@@ -521,32 +459,38 @@ fun DrazonGame() {
 @Composable
 private fun CharacterPortrait(avatarType: Int, modifier: Modifier = Modifier) {
     val female = avatarType == 1
-    val accent = if (female) Color(0xFFFF79B7) else Color(0xFF42C9F5)
-    val backdrop = if (female)
-        listOf(Color(0xFFFFD8EF), Color(0xFFC9B8FF))
-    else
-        listOf(Color(0xFFBDF3FF), Color(0xFFB8C8FF))
-    Box(
-        modifier = modifier
-            .background(Brush.linearGradient(backdrop), RoundedCornerShape(28.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(if (female) "👧🏻" else "👦🏻", fontSize = 76.sp)
-            Text(
-                if (female) "HEROINE" else "HERO",
-                color = Color(0xFF26345A),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Black
-            )
+    val accent = if (female) Color(0xFFB85E9A) else Color(0xFF397EAE)
+    val backdrop = if (female) listOf(Color(0xFFF9E5F1), Color(0xFFE6DDFB))
+        else listOf(Color(0xFFDDF2F8), Color(0xFFDCE6FA))
+    Box(modifier.background(Brush.linearGradient(backdrop), RoundedCornerShape(22.dp))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width * 0.5f
+            val headY = size.height * 0.34f
+            val headR = size.width * 0.17f
+            val skin = Color(0xFFE8B995)
+            val hair = if (female) Color(0xFF60445A) else Color(0xFF443B38)
+            val shirt = if (female) Color(0xFFB85E9A) else Color(0xFF397EAE)
+            drawRoundRect(shirt, topLeft = Offset(size.width * 0.23f, size.height * 0.62f),
+                size = Size(size.width * 0.54f, size.height * 0.34f))
+            drawRoundRect(skin, topLeft = Offset(cx - headR * 0.30f, headY + headR * 0.70f),
+                size = Size(headR * 0.60f, headR * 0.62f))
+            drawCircle(skin, radius = headR, center = Offset(cx, headY))
+            drawArc(hair, 180f, 180f, true,
+                topLeft = Offset(cx - headR, headY - headR * 0.98f),
+                size = Size(headR * 2f, headR * 1.95f))
+            if (female) {
+                drawRoundRect(hair, topLeft = Offset(cx - headR * 1.05f, headY - headR * 0.05f),
+                    size = Size(headR * 0.30f, headR * 1.95f))
+                drawRoundRect(hair, topLeft = Offset(cx + headR * 0.75f, headY - headR * 0.05f),
+                    size = Size(headR * 0.30f, headR * 1.95f))
+            }
+            drawCircle(Color(0xFF44352F), radius = headR * 0.07f, center = Offset(cx - headR * 0.35f, headY))
+            drawCircle(Color(0xFF44352F), radius = headR * 0.07f, center = Offset(cx + headR * 0.35f, headY))
+            drawRoundRect(accent.copy(alpha = 0.25f), topLeft = Offset(size.width * 0.12f, size.height * 0.90f),
+                size = Size(size.width * 0.76f, size.height * 0.055f))
         }
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(9.dp)
-                .size(12.dp)
-                .background(accent, RoundedCornerShape(50))
-        )
+        Text(if (female) "HERO" else "HERO", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
+            color = Color(0xFF26345A), fontSize = 9.sp, fontWeight = FontWeight.Black)
     }
 }
 
