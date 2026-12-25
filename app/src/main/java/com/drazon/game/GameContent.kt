@@ -39,7 +39,7 @@ internal object GameContent {
  private val enLevels=listOf("Beginner","Intermediate","Advanced","Pro")
  private val faContext=listOf("در یک نمودار ساده،","با توجه به تایم‌فریم بالاتر،","با وجود نقدینگی و احتمال شکست جعلی،","با درنظرگرفتن خبر، ساختار چندتایم‌فریمی و حفظ سرمایه،")
  private val enContext=listOf("On a simple chart,","Considering the higher timeframe,","With nearby liquidity and possible false breaks,","Considering news, multi-timeframe structure and capital preservation,")
- val lessons:List<Lesson> = seeds.flatMap { s -> (0..3).flatMap { level ->
+ val lessons:List<Lesson> = (0..3).flatMap { level -> seeds.flatMap { s ->
    val bodyFa="موضوع این درس ${s.topicFa} است. ${s.whyFa} ${faContext[level]} شواهد موافق و مخالف را جدا کن."
    val bodyEn="This lesson covers ${s.topicEn}. ${s.whyEn} ${enContext[level]} separate supporting and opposing evidence."
    listOf(
