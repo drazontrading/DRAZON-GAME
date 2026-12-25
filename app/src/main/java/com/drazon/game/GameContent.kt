@@ -39,14 +39,28 @@ internal object GameContent {
  private val enLevels=listOf("Beginner","Intermediate","Advanced","Pro")
  private val faContext=listOf("در یک نمودار ساده،","با توجه به تایم‌فریم بالاتر،","با وجود نقدینگی و احتمال شکست جعلی،","با درنظرگرفتن خبر، ساختار چندتایم‌فریمی و حفظ سرمایه،")
  private val enContext=listOf("On a simple chart,","Considering the higher timeframe,","With nearby liquidity and possible false breaks,","Considering news, multi-timeframe structure and capital preservation,")
- val lessons:List<Lesson> = (0..3).flatMap { level -> seeds.flatMap { s ->
-   val bodyFa="موضوع این درس ${s.topicFa} است. ${s.whyFa} ${faContext[level]} شواهد موافق و مخالف را جدا کن."
-   val bodyEn="This lesson covers ${s.topicEn}. ${s.whyEn} ${enContext[level]} separate supporting and opposing evidence."
-   listOf(
-    Lesson("[${faLevels[level]}] ${s.topicFa}","[${enLevels[level]}] ${s.topicEn}",bodyFa,bodyEn,"${faContext[level]} ${s.qFa}","${enContext[level]} ${s.qEn}",s.optsFa,s.optsEn,s.answer,s.whyFa+" پاسخ درست به معنی سیگنال قطعی نیست.",s.whyEn+" A correct answer is not a guaranteed signal."),
-    Lesson("[${faLevels[level]}] ${s.topicFa} • کاربرد","[${enLevels[level]}] ${s.topicEn} • Applied",bodyFa+" این بار مفهوم را در قالب تصمیم عملی بسنج.",bodyEn+" Assess the concept as a practical decision.", "${faContext[level]} ${s.q2Fa}","${enContext[level]} ${s.q2En}",s.optsFa,s.optsEn,s.answer,s.whyFa,s.whyEn)
-   )
- }}
+ val lessons:List<Lesson> = (0..3).flatMap { level ->
+   seeds.map { s ->
+     val bodyFa="موضوع این درس ${s.topicFa} است. ${s.whyFa} ${faContext[level]} شواهد موافق و مخالف را جدا کن."
+     val bodyEn="This lesson covers ${s.topicEn}. ${s.whyEn} ${enContext[level]} separate supporting and opposing evidence."
+     val questionFa=when(level) {
+       0 -> s.qFa
+       1 -> s.q2Fa
+       2 -> "در یک موقعیت معاملاتی پیچیده درباره ${s.topicFa}، ${s.qFa}"
+       else -> "با درنظرگرفتن مدیریت ریسک و ساختار چندتایم‌فریمی، ${s.q2Fa}"
+     }
+     val questionEn=when(level) {
+       0 -> s.qEn
+       1 -> s.q2En
+       2 -> "In a complex trading situation involving ${s.topicEn}, ${s.qEn.lowercase().replaceFirstChar { it }} "
+       else -> "Considering risk management and multi-timeframe structure, ${s.q2En}"
+     }
+     Lesson("[${faLevels[level]}] ${s.topicFa}","${enLevels[level]} • ${s.topicEn}",bodyFa,bodyEn,
+       "${faContext[level]} ${questionFa}","${enContext[level]} ${questionEn}",
+       s.optsFa,s.optsEn,s.answer,
+       s.whyFa+" پاسخ درست به معنی سیگنال قطعی نیست.",s.whyEn+" A correct answer is not a guaranteed signal.")
+   }
+ }
  private data class M(val fa:String,val en:String,val f:String,val e:String,val a:String,val wf:String,val we:String)
  private val market=listOf(
  M("پولبک به حمایت","Pullback to support","روند صعودی است و قیمت به حمایت برگشته؛ هنوز کندل تأیید کامل نشده.","The trend is bullish and price returned to support; confirmation is incomplete.","WAIT","بدون تأیید عجله نکن؛ صبر بخشی از برنامه است.","Do not rush without confirmation; patience is part of the plan."),
