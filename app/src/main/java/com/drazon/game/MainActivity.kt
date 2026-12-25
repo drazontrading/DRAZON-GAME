@@ -135,37 +135,66 @@ fun DrazonGame() {
             val seconds = 8
             val sampleCount = sampleRate * seconds
             val pcm = ShortArray(sampleCount)
-            // Original upbeat arcade/adventure loop: punchy kick, snare, hi-hats,
-            // driving bass and a bright synth hook. No external copyrighted track.
-            val lead = doubleArrayOf(523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99,
-                523.25, 659.25, 987.77, 880.00, 783.99, 698.46, 659.25, 587.33)
-            val beatSeconds = 0.5 // 120 BPM
+            // Original mature adventure soundtrack: warm cinematic chords,
+            // restrained electronic pulse, rounded bass and a confident motif.
+            // Designed to feel focused and premium, never ominous or childish.
+            val chordRoots = doubleArrayOf(146.83, 116.54, 174.61, 130.81) // D3, Bb2, F3, C3
+            val chordTones = arrayOf(
+                doubleArrayOf(146.83, 174.61, 220.00, 261.63), // Dm(add9)
+                doubleArrayOf(116.54, 146.83, 174.61, 220.00), // Bbmaj7
+                doubleArrayOf(174.61, 220.00, 261.63, 329.63), // F(add9)
+                doubleArrayOf(130.81, 164.81, 196.00, 293.66)  // Csus2
+            )
+            val motif = doubleArrayOf(587.33, 698.46, 783.99, 698.46, 659.25, 587.33, 523.25, 587.33)
+            val beatSeconds = 0.5 // 120 BPM; four seamless 2-second bars
             for (i in 0 until sampleCount) {
                 val t = i.toDouble() / sampleRate
                 val beatPhase = (t % beatSeconds) / beatSeconds
                 val beatIndex = (t / beatSeconds).toInt()
+                val barIndex = ((t / 2.0).toInt() % 4)
                 val barPhase = t % 2.0
-                val kickEnv = if (beatPhase < 0.22) kotlin.math.exp(-beatPhase * 22.0) else 0.0
-                val kickFreq = 48.0 + 92.0 * kotlin.math.exp(-beatPhase * 18.0)
-                val kick = kotlin.math.sin(2.0 * Math.PI * kickFreq * t) * kickEnv * 0.72
-                val snarePhase = (t % 1.0)
-                val snareEnv = if (snarePhase in 0.0..0.19) kotlin.math.exp(-snarePhase * 24.0) else 0.0
+
+                // Deep but soft kick; restrained backbeat instead of arcade snare.
+                val kickEnv = if (beatPhase < 0.24) kotlin.math.exp(-beatPhase * 19.0) else 0.0
+                val kickFreq = 43.0 + 48.0 * kotlin.math.exp(-beatPhase * 16.0)
+                val kick = kotlin.math.sin(2.0 * Math.PI * kickFreq * t) * kickEnv * 0.48
+                val backbeatPhase = (t % 1.0)
+                val backbeatEnv = if (backbeatPhase < 0.13) kotlin.math.exp(-backbeatPhase * 28.0) else 0.0
                 val noise = kotlin.math.sin(i * 12.9898) * kotlin.math.sin(i * 0.173 + 1.7)
-                val snare = noise * snareEnv * 0.23
+                val backbeat = noise * backbeatEnv * 0.095
                 val hatPhase = (t % 0.25)
-                val hatEnv = kotlin.math.exp(-hatPhase * 75.0)
-                val hats = kotlin.math.sin(i * 0.731) * hatEnv * 0.075
-                val bassNote = doubleArrayOf(130.81, 130.81, 174.61, 196.00)[(beatIndex / 2) % 4]
-                val bass = kotlin.math.sin(2.0 * Math.PI * bassNote * t) * 0.20 +
-                    kotlin.math.sin(2.0 * Math.PI * bassNote * 2.0 * t) * 0.07
-                val noteIndex = ((t / 0.25).toInt() % lead.size)
-                val noteLocal = (t % 0.25)
-                val leadEnv = minOf(1.0, noteLocal / 0.018, (0.25 - noteLocal) / 0.055).coerceAtLeast(0.0)
-                val synth = (kotlin.math.sin(2.0 * Math.PI * lead[noteIndex] * t) * 0.20 +
-                    kotlin.math.sin(2.0 * Math.PI * lead[noteIndex] * 2.0 * t) * 0.055) * leadEnv
-                val accent = if (barPhase < 0.03) 0.04 else 0.0
-                val mix = (kick + snare + hats + bass + synth + accent).coerceIn(-0.95, 0.95)
-                pcm[i] = (mix * 25000.0).toInt().toShort()
+                val hats = kotlin.math.sin(i * 0.731) * kotlin.math.exp(-hatPhase * 95.0) * 0.026
+
+                // Warm low-end follows the chord roots, with a gentle octave harmonic.
+                val bassNote = chordRoots[barIndex] / 2.0
+                val bass = kotlin.math.sin(2.0 * Math.PI * bassNote * t) * 0.22 +
+                    kotlin.math.sin(2.0 * Math.PI * bassNote * 2.0 * t) * 0.045
+
+                // Soft cinematic pad with slow attack/release, no sharp game-like bleeps.
+                val chordPhase = barPhase / 2.0
+                val padEnv = (minOf(1.0, chordPhase / 0.16, (1.0 - chordPhase) / 0.18)).coerceAtLeast(0.0)
+                val chord = chordTones[barIndex]
+                val pad = (
+                    kotlin.math.sin(2.0 * Math.PI * chord[0] * t) * 0.095 +
+                    kotlin.math.sin(2.0 * Math.PI * chord[1] * t) * 0.065 +
+                    kotlin.math.sin(2.0 * Math.PI * chord[2] * t) * 0.055 +
+                    kotlin.math.sin(2.0 * Math.PI * chord[3] * t) * 0.035
+                ) * padEnv
+
+                // A measured, memorable motif with rounded pluck tone.
+                val step = ((t / 0.5).toInt() % motif.size)
+                val stepLocal = t % 0.5
+                val pluckEnv = kotlin.math.exp(-stepLocal * 5.2) *
+                    minOf(1.0, stepLocal / 0.012)
+                val pluckFundamental = kotlin.math.sin(2.0 * Math.PI * motif[step] * t)
+                val pluckHarmonic = kotlin.math.sin(2.0 * Math.PI * motif[step] * 2.0 * t)
+                val pluck = (pluckFundamental * 0.105 + pluckHarmonic * 0.018) * pluckEnv
+
+                // Subtle bar marker, kept tonal rather than a sharp impact.
+                val accent = kotlin.math.sin(2.0 * Math.PI * 392.0 * t) *
+                    kotlin.math.exp(-barPhase * 7.0) * if (barPhase < 0.035) 0.018 else 0.0
+                val mix = (kick + backbeat + hats + bass + pad + pluck + accent).coerceIn(-0.88, 0.88)
+                pcm[i] = (mix * 23000.0).toInt().toShort()
             }
             try {
                 musicTrack = AudioTrack(
