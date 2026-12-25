@@ -520,49 +520,96 @@ fun DrazonGame() {
 @Composable
 private fun CharacterPortrait(avatarType: Int, modifier: Modifier = Modifier) {
     val female = avatarType == 1
-    val hair = if (female) Color(0xFF49304F) else Color(0xFF382A25)
-    val skin = Color(0xFFF2BE98)
+    val skin = Color(0xFFF2C6A5)
+    val skinShadow = Color(0xFFD99B7E)
+    val hair = if (female) Color(0xFF34243F) else Color(0xFF30221E)
+    val hairLight = if (female) Color(0xFF80506F) else Color(0xFF80513A)
+    val outfit = if (female) Color(0xFFB94E9A) else Color(0xFF267BB7)
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        // Soft portrait backdrop
-        drawCircle(brush = Brush.radialGradient(listOf(Color(0xFFFFFFFF), if (female) Color(0xFFFFD8EF) else Color(0xFFC9EFFF)), center = Offset(w * .5f, h * .48f), radius = w * .68f), radius = w * .49f, center = Offset(w * .5f, h * .49f))
-        // Hair silhouette and shoulders
-        drawOval(hair, topLeft = Offset(w * .18f, h * .12f), size = Size(w * .64f, h * .62f))
-        drawOval(brush = Brush.verticalGradient(listOf(if (female) Color(0xFFDA70A8) else Color(0xFF4289C8), if (female) Color(0xFF853D83) else Color(0xFF254D88)), h * .72f, h), topLeft = Offset(w * .12f, h * .72f), size = Size(w * .76f, h * .38f))
-        drawRoundRect(skin, topLeft = Offset(w * .42f, h * .60f), size = Size(w * .16f, h * .20f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * .05f))
-        // Face with soft natural shading
-        drawOval(brush = Brush.linearGradient(listOf(Color(0xFFFFD9B9), skin, Color(0xFFD99678)), Offset(w * .25f, h * .25f), Offset(w * .75f, h * .68f)), topLeft = Offset(w * .27f, h * .20f), size = Size(w * .46f, h * .49f))
-        // Hairline and hairstyle
+        fun p(x: Float, y: Float) = Offset(w*x, h*y)
+        // Illustrated cinematic character card with layered lighting and depth.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                if (female) listOf(Color(0xFFFFD8EF), Color(0xFFB9A6FF), Color(0xFF6D69B8))
+                else listOf(Color(0xFFB9F0FF), Color(0xFF7CC8ED), Color(0xFF657DCA))
+            ),
+            topLeft = Offset(w*.015f,h*.015f), size = Size(w*.97f,h*.97f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w*.16f)
+        )
+        drawCircle(Color.White.copy(alpha=.20f), w*.34f, p(.50f,.34f))
+        // Back hair silhouette, neck and shoulders.
+        drawOval(hair, Offset(w*.18f,h*.12f), Size(w*.64f,h*.60f))
+        drawOval(
+            brush=Brush.verticalGradient(listOf(outfit.copy(.98f), outfit.copy(red=.55f, green=.35f, blue=.78f))),
+            topLeft=Offset(w*.06f,h*.73f), size=Size(w*.88f,h*.38f)
+        )
+        drawRoundRect(skinShadow, Offset(w*.415f,h*.60f), Size(w*.17f,h*.20f),
+            androidx.compose.ui.geometry.CornerRadius(w*.045f))
+        // Face silhouette and soft cheek/jaw shading.
+        drawOval(brush=Brush.linearGradient(listOf(Color(0xFFFFE0C7),skin,skinShadow),p(.28f,.22f),p(.72f,.72f)),
+            topLeft=Offset(w*.255f,h*.205f),size=Size(w*.49f,h*.49f))
+        drawOval(Color(0xFFFFB9A6).copy(alpha=.20f),Offset(w*.29f,h*.49f),Size(w*.15f,h*.10f))
+        drawOval(Color(0xFFFFB9A6).copy(alpha=.20f),Offset(w*.57f,h*.49f),Size(w*.15f,h*.10f))
+        // Ears.
+        drawOval(skinShadow,Offset(w*.205f,h*.405f),Size(w*.105f,h*.145f))
+        drawOval(skin,Offset(w*.215f,h*.42f),Size(w*.075f,h*.11f))
+        drawOval(skinShadow,Offset(w*.69f,h*.405f),Size(w*.105f,h*.145f))
+        drawOval(skin,Offset(w*.705f,h*.42f),Size(w*.075f,h*.11f))
+        // Hairline and distinct hairstyle.
         if (female) {
-            drawOval(hair, topLeft = Offset(w * .18f, h * .13f), size = Size(w * .64f, h * .34f))
-            drawOval(hair, topLeft = Offset(w * .16f, h * .28f), size = Size(w * .16f, h * .47f))
-            drawOval(hair, topLeft = Offset(w * .68f, h * .27f), size = Size(w * .16f, h * .49f))
-            drawOval(Color(0xFF65415D), topLeft = Offset(w * .43f, h * .12f), size = Size(w * .25f, h * .16f))
-        } else {
-            drawOval(hair, topLeft = Offset(w * .25f, h * .14f), size = Size(w * .50f, h * .19f))
-            val fringe = Path().apply {
-                moveTo(w * .27f, h * .31f); quadraticTo(w * .38f, h * .12f, w * .52f, h * .25f)
-                quadraticTo(w * .63f, h * .14f, w * .73f, h * .31f)
-                lineTo(w * .27f, h * .34f); close()
+            drawOval(hair,Offset(w*.17f,h*.105f),Size(w*.67f,h*.39f))
+            drawOval(hair,Offset(w*.14f,h*.30f),Size(w*.18f,h*.48f))
+            drawOval(hair,Offset(w*.68f,h*.28f),Size(w*.19f,h*.53f))
+            val fringe=Path().apply {
+                moveTo(w*.24f,h*.34f); quadraticTo(w*.30f,h*.10f,w*.51f,h*.20f)
+                quadraticTo(w*.67f,h*.10f,w*.77f,h*.34f)
+                quadraticTo(w*.62f,h*.29f,w*.53f,h*.32f)
+                quadraticTo(w*.38f,h*.27f,w*.24f,h*.34f); close()
             }
-            drawPath(fringe, hair)
+            drawPath(fringe,hair)
+            drawPath(Path().apply { moveTo(w*.29f,h*.20f); quadraticTo(w*.22f,h*.46f,w*.25f,h*.76f) },
+                hairLight.copy(alpha=.85f),style=Stroke(w*.018f))
+            drawPath(Path().apply { moveTo(w*.72f,h*.25f); quadraticTo(w*.80f,h*.50f,w*.76f,h*.78f) },
+                hairLight.copy(alpha=.8f),style=Stroke(w*.016f))
+        } else {
+            drawOval(hair,Offset(w*.235f,h*.12f),Size(w*.53f,h*.27f))
+            val fringe=Path().apply {
+                moveTo(w*.25f,h*.34f); quadraticTo(w*.28f,h*.17f,w*.43f,h*.20f)
+                quadraticTo(w*.52f,h*.12f,w*.60f,h*.22f)
+                quadraticTo(w*.69f,h*.17f,w*.76f,h*.34f)
+                lineTo(w*.25f,h*.36f); close()
+            }
+            drawPath(fringe,hair)
+            drawPath(Path().apply { moveTo(w*.31f,h*.22f); quadraticTo(w*.48f,h*.12f,w*.65f,h*.22f) },
+                hairLight.copy(alpha=.9f),style=Stroke(w*.025f))
         }
-        // Ears, eyes, brows, nose and smile
-        drawOval(skin, topLeft = Offset(w * .23f, h * .40f), size = Size(w * .08f, h * .13f))
-        drawOval(skin, topLeft = Offset(w * .69f, h * .40f), size = Size(w * .08f, h * .13f))
-        for (x in listOf(.40f, .60f)) {
-            drawLine(Color(0xFF513A36), Offset(w * (x - .065f), h * .405f), Offset(w * (x + .045f), h * .395f), strokeWidth = w * .018f)
-            drawOval(Color(0xFFFFFFFF), topLeft = Offset(w * (x - .052f), h * .425f), size = Size(w * .105f, h * .052f))
-            drawCircle(Color(0xFF493A36), radius = w * .018f, center = Offset(w * x, h * .451f))
-            drawCircle(Color(0xFFFFFFFF), radius = w * .006f, center = Offset(w * (x - .006f), h * .444f))
+        // Eyes: shaped lids, iris, pupils and catchlights.
+        for (x in listOf(.405f,.595f)) {
+            drawLine(hair, p(x-.075f,.405f),p(x+.065f,.398f),w*.022f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            drawOval(Color(0xFFFFF8F1),Offset(w*(x-.060f),h*.424f),Size(w*.12f,h*.060f))
+            drawCircle(Color(0xFF79513F),w*.026f,p(x,.454f))
+            drawCircle(Color(0xFF211F2B),w*.014f,p(x,.454f))
+            drawCircle(Color.White,w*.008f,p(x-.008f,.444f))
+            drawPath(Path().apply { moveTo(w*(x-.06f),h*.452f); quadraticTo(w*x,h*.493f,w*(x+.06f),h*.452f) },
+                Color(0xFF8F5C50),style=Stroke(w*.010f))
         }
-        drawLine(Color(0xFFC78D75), Offset(w * .51f, h * .46f), Offset(w * .49f, h * .54f), strokeWidth = w * .012f)
-        drawLine(Color(0xFF9D555A), Offset(w * .44f, h * .59f), Offset(w * .56f, h * .59f), strokeWidth = w * .014f)
-        drawCircle(Color(0xFFE99C91).copy(alpha = .38f), w * .035f, Offset(w * .35f, h * .54f))
-        drawCircle(Color(0xFFE99C91).copy(alpha = .38f), w * .65f, Offset(w * .54f, h * .54f))
-        // Subtle portrait highlight
-        drawOval(Color.White.copy(alpha = .16f), topLeft = Offset(w * .34f, h * .24f), size = Size(w * .12f, h * .25f))
+        // Nose bridge and nostrils.
+        drawLine(Color(0xFFC58B73),p(.505f,.46f),p(.485f,.535f),w*.012f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Color(0xFFB97869),p(.47f,.548f),p(.50f,.555f),w*.009f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Color(0xFFB97869),p(.50f,.555f),p(.53f,.548f),w*.009f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+        // Lips and chin highlight.
+        drawOval(Color(0xFFB85F68),Offset(w*.435f,h*.575f),Size(w*.13f,h*.045f))
+        drawLine(Color(0xFFFFC1B5),p(.455f,.591f),p(.545f,.591f),w*.008f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+        drawOval(Color.White.copy(alpha=.20f),Offset(w*.39f,h*.25f),Size(w*.08f,h*.22f))
+        // Hero collar and small metallic accent.
+        val collar=Path().apply { moveTo(w*.34f,h*.76f); lineTo(w*.50f,h*.88f); lineTo(w*.66f,h*.76f); lineTo(w*.59f,h*.73f); lineTo(w*.50f,h*.80f); lineTo(w*.41f,h*.73f); close() }
+        drawPath(collar,Color(0xFFFFD36E))
+        drawCircle(Color(0xFFFFE8A6),w*.025f,p(.50f,.91f))
+        // Framing highlight.
+        drawRoundRect(Color.White.copy(alpha=.24f),Offset(w*.025f,h*.025f),Size(w*.95f,h*.95f),
+            androidx.compose.ui.geometry.CornerRadius(w*.15f),style=Stroke(w*.008f))
     }
 }
 
