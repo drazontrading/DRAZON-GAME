@@ -111,7 +111,9 @@ fun DrazonGame() {
     var xp by remember { mutableIntStateOf(prefs.getInt("xp", 0)) }
     var wins by remember { mutableIntStateOf(prefs.getInt("wins", 0)) }
     var english by remember { mutableStateOf(prefs.getBoolean("english", false)) }
-    var page by remember { mutableStateOf("home") }
+    var playerName by remember { mutableStateOf(prefs.getString("player_name", "") ?: "") }
+    var avatarType by remember { mutableIntStateOf(prefs.getInt("avatar_type", 0)) }
+    var page by remember { mutableStateOf(if (prefs.getBoolean("onboarding_done", false)) "home" else "onboarding") }
     var lessonIndex by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
     var answered by remember { mutableStateOf(false) }
@@ -132,10 +134,12 @@ fun DrazonGame() {
     MaterialTheme(colorScheme = lightColorScheme(primary = palette[1], background = bg, surface = Color.White)) {
         CompositionLocalProvider(LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl) {
             Scaffold(containerColor = bg, bottomBar = {
+                if (page != "onboarding") {
                 NavigationBar(containerColor = Color.White) {
                     NavigationBarItem(selected = page == "home" || page == "trade", onClick = { page = "home" }, icon = { Text("🏠") }, label = { Text(if (english) "Home" else "خانه") })
                     NavigationBarItem(selected = page == "academy" || page == "lesson", onClick = { page = "academy" }, icon = { Text("🎓") }, label = { Text(if (english) "Academy" else "آکادمی") })
                     NavigationBarItem(selected = page == "profile", onClick = { page = "profile" }, icon = { Text("🏆") }, label = { Text(if (english) "Profile" else "پروفایل") })
+                }
                 }
             }) { padding ->
                 LazyColumn(
@@ -146,7 +150,7 @@ fun DrazonGame() {
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column {
-                                Text(if (english) "DRAZON GAME" else "گیم درازون", color = ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                                Text(if (playerName.isBlank()) (if (english) "DRAZON GAME" else "گیم درازون") else playerName, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
                                 Text("LEARN • PLAY • LEVEL UP", color = palette[1], fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                             TextButton(onClick = { english = !english; prefs.edit().putBoolean("english", english).apply() }) {
@@ -155,10 +159,60 @@ fun DrazonGame() {
                         }
                     }
                     when (page) {
+                        "onboarding" -> {
+                            item {
+                                Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("✨", fontSize = 42.sp)
+                                    Text(if (english) "CHOOSE YOUR HERO" else "قهرمانت رو انتخاب کن", color = ink, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                                    Text(if (english) "Pick one character and give them your name." else "یکی از دو شخصیت رو انتخاب کن و اسم خودت رو براش بذار.", color = ink.copy(alpha = 0.72f))
+                                }
+                            }
+                            item {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    listOf(0, 1).forEach { avatar ->
+                                        val isChosen = avatarType == avatar
+                                        Surface(onClick = { avatarType = avatar }, modifier = Modifier.weight(1f),
+                                            color = if (isChosen) palette[avatar].copy(alpha = 0.20f) else Color.White,
+                                            shape = RoundedCornerShape(24.dp),
+                                            border = BorderStroke(if (isChosen) 3.dp else 1.dp, if (isChosen) palette[avatar] else Color(0xFFE7EAF5)),
+                                            shadowElevation = if (isChosen) 4.dp else 1.dp) {
+                                            Column(Modifier.padding(vertical = 22.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                Text(if (avatar == 0) "🧑🏻‍🚀" else "👩🏻‍🚀", fontSize = 62.sp)
+                                                Text(if (english) { if (avatar == 0) "BOY HERO" else "GIRL HERO" } else { if (avatar == 0) "قهرمان پسر" else "قهرمان دختر" }, color = ink, fontWeight = FontWeight.Black)
+                                                Text(if (isChosen) (if (english) "SELECTED ✓" else "انتخاب شد ✓") else (if (english) "TAP TO SELECT" else "برای انتخاب بزن"), color = palette[avatar], fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            item {
+                                Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(if (english) "YOUR CHARACTER'S NAME" else "اسم شخصیتت", color = ink, fontWeight = FontWeight.Bold)
+                                    OutlinedTextField(value = playerName, onValueChange = { playerName = it.take(18) },
+                                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                        placeholder = { Text(if (english) "Enter your name" else "اسم خودت رو وارد کن") },
+                                        shape = RoundedCornerShape(14.dp))
+                                    Text(if (english) "You can use up to 18 characters." else "حداکثر ۱۸ کاراکتر.", color = ink.copy(alpha = 0.55f), fontSize = 11.sp)
+                                }
+                            }
+                            item {
+                                Button(onClick = {
+                                    val cleanName = playerName.trim()
+                                    if (cleanName.isNotEmpty()) {
+                                        playerName = cleanName
+                                        prefs.edit().putString("player_name", cleanName).putInt("avatar_type", avatarType).putBoolean("onboarding_done", true).apply()
+                                        page = "home"
+                                    }
+                                }, enabled = playerName.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth().height(54.dp),
+                                    shape = RoundedCornerShape(18.dp)) {
+                                    Text(if (english) "ENTER THE ADVENTURE 🚀" else "ورود به ماجراجویی 🚀", fontWeight = FontWeight.Black)
+                                }
+                            }
+                        }
                         "home" -> {
                             item {
                                 Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(palette[0], palette[1], palette[4])), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                    Text(if (english) "Ready to master gold?" else "آماده‌ای استاد بازار طلا بشی؟", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                                    Text(if (english) "Ready, " + (playerName.ifBlank { "Explorer" }) + "?" else (playerName.ifBlank { "ماجراجو" }) + "، آماده‌ای استاد بازار طلا بشی؟", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                                     Text(if (english) "Practice with virtual XAUUSD scenarios." else "با سناریوهای مجازی طلا مهارتت رو بالا ببر.", color = Color.White)
                                     Text("⭐ " + xp + " XP     🏅 " + wins, color = Color.White, fontWeight = FontWeight.Bold)
                                 }
@@ -231,7 +285,7 @@ fun DrazonGame() {
                             item { Text(if (english) "Your adventure begins here. Complete each region to unlock the next." else "ماجراجویی از اینجا شروع می‌شود؛ هر منطقه را کامل کن تا مسیر بعدی باز شود.", color = ink.copy(alpha = 0.72f)) }
                             item {
                                 AndroidView(
-                                    factory = { ctx -> DrazonWorldView(ctx) },
+                                    factory = { ctx -> DrazonWorldView(ctx, avatarType) },
                                     modifier = Modifier.fillMaxWidth().height(300.dp)
                                 )
                             }
@@ -278,7 +332,8 @@ fun DrazonGame() {
                         "profile" -> {
                             item {
                                 Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(palette[1], palette[4])), RoundedCornerShape(26.dp)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("🧑‍🚀", fontSize = 54.sp)
+                                    Text(if (avatarType == 0) "🧑🏻‍🚀" else "👩🏻‍🚀", fontSize = 54.sp)
+                                    Text(playerName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                     Text(if (english) "Gold Explorer" else "کاوشگر طلا", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                                     Text(xp.toString() + " XP  •  " + wins, color = Color.White)
                                 }
@@ -362,15 +417,15 @@ private fun GameCard(colorIndex: Int, emoji: String, heading: String, subtitle: 
 }
 
 /** Lightweight, real OpenGL ES 2.0 3D island scene used as the adventure-map backdrop. */
-private class DrazonWorldView(context: android.content.Context) : GLSurfaceView(context) {
+private class DrazonWorldView(context: android.content.Context, avatarType: Int) : GLSurfaceView(context) {
     init {
         setEGLContextClientVersion(2)
-        setRenderer(IslandWorldRenderer())
+        setRenderer(IslandWorldRenderer(avatarType))
         renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
     }
 }
 
-private class IslandWorldRenderer : GLSurfaceView.Renderer {
+private class IslandWorldRenderer(private val avatarType: Int) : GLSurfaceView.Renderer {
     private var program = 0
     private var positionHandle = 0
     private var colorHandle = 0
@@ -442,9 +497,18 @@ private class IslandWorldRenderer : GLSurfaceView.Renderer {
         drawCube(0f, 0.25f, 0f, 0.45f, 1.15f, 0.45f, 1f, 0.68f, 0.28f)
         drawCube(1.6f, 0.35f, 1.0f, 0.42f, 1.05f, 0.42f, 0.25f, 0.78f, 0.95f)
         drawCube(3.0f, 0.55f, 1.8f, 0.62f, 1.35f, 0.62f, 0.98f, 0.40f, 0.68f)
-        // Tiny explorer avatar.
-        drawCube(-2.2f, 0.35f, -1.15f, 0.22f, 0.34f, 0.22f, 1f, 0.88f, 0.30f)
-        drawCube(-2.2f, 0.82f, -1.15f, 0.20f, 0.20f, 0.20f, 1f, 0.65f, 0.48f)
+        // Selected explorer avatar: outfit and hair silhouette vary by character.
+        if (avatarType == 0) {
+            drawCube(-2.2f, 0.35f, -1.15f, 0.22f, 0.34f, 0.22f, 0.20f, 0.55f, 0.98f)
+            drawCube(-2.2f, 0.82f, -1.15f, 0.20f, 0.20f, 0.20f, 1f, 0.72f, 0.50f)
+            drawCube(-2.2f, 1.02f, -1.15f, 0.21f, 0.08f, 0.21f, 0.38f, 0.22f, 0.14f)
+        } else {
+            drawCube(-2.2f, 0.35f, -1.15f, 0.22f, 0.34f, 0.22f, 0.98f, 0.35f, 0.70f)
+            drawCube(-2.2f, 0.82f, -1.15f, 0.20f, 0.20f, 0.20f, 1f, 0.72f, 0.50f)
+            drawCube(-2.2f, 0.91f, -1.15f, 0.24f, 0.18f, 0.24f, 0.42f, 0.20f, 0.48f)
+            drawCube(-2.43f, 0.56f, -1.15f, 0.08f, 0.30f, 0.12f, 0.42f, 0.20f, 0.48f)
+            drawCube(-1.97f, 0.56f, -1.15f, 0.08f, 0.30f, 0.12f, 0.42f, 0.20f, 0.48f)
+        }
     }
 
     private fun drawCube(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float, r: Float, g: Float, b: Float) {
