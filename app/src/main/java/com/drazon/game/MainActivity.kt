@@ -209,10 +209,16 @@ fun DrazonGame() {
                 ) {
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column {
-                                Text(if (playerName.isBlank()) (if (english) "DRAZON GAME" else "گیم درازون") else playerName, color = textColor, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                                Text("LEARN • PLAY • LEVEL UP", color = uiPalette[1], fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (page != "home" && page != "onboarding") {
+                                    IconButton(onClick = { goBack() }) {
+                                        Text(if (english) "‹" else "›", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Column {
+                                    Text(if (playerName.isBlank()) (if (english) "DRAZON GAME" else "گیم درازون") else playerName, color = textColor, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                                    Text("LEARN • PLAY • LEVEL UP", color = uiPalette[1], fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
                             IconButton(onClick = { goTo("settings") }) {
                                 Text("⚙️", fontSize = 25.sp)
