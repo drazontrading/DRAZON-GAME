@@ -4,6 +4,9 @@ import android.os.Bundle
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -133,14 +136,59 @@ fun DrazonGame() {
         prefs.edit().putInt("xp", xp).apply()
     }
 
-    val pageBg = if (monochrome) Color(0xFFF0F0F0) else bg
-    val cardBg = Color.White
-    val textColor = if (monochrome) Color(0xFF202020) else ink
-    MaterialTheme(colorScheme = lightColorScheme(primary = if (monochrome) Color.DarkGray else palette[1], background = pageBg, surface = cardBg)) {
+    val pageBg = if (monochrome) Color(0xFF101010) else bg
+    val cardBg = if (monochrome) Color(0xFF252525) else Color.White
+    val textColor = if (monochrome) Color(0xFFF5F5F5) else ink
+    val uiPalette = if (monochrome) listOf(Color(0xFFBDBDBD), Color(0xFF8E8E8E), Color(0xFFE0E0E0), Color(0xFF9E9E9E), Color(0xFF686868)) else palette
+
+    DisposableEffect(musicEnabled) {
+        var musicTrack: AudioTrack? = null
+        if (musicEnabled) {
+            val sampleRate = 22050
+            val seconds = 8
+            val sampleCount = sampleRate * seconds
+            val pcm = ShortArray(sampleCount)
+            val melody = doubleArrayOf(261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23)
+            for (i in 0 until sampleCount) {
+                val t = i.toDouble() / sampleRate
+                val note = melody[(t.toInt() % melody.size)]
+                val local = t % 1.0
+                val envelope = (minOf(local / 0.12, (1.0 - local) / 0.18, 1.0)).coerceAtLeast(0.0)
+                val wave = kotlin.math.sin(2.0 * Math.PI * note * t) * 0.58 +
+                    kotlin.math.sin(2.0 * Math.PI * (note / 2.0) * t) * 0.24 +
+                    kotlin.math.sin(2.0 * Math.PI * (note * 1.5) * t) * 0.08
+                pcm[i] = (wave * envelope * 2300.0).toInt().toShort()
+            }
+            try {
+                musicTrack = AudioTrack(
+                    AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, pcm.size * 2, AudioTrack.MODE_STATIC
+                )
+                musicTrack?.write(pcm, 0, pcm.size)
+                musicTrack?.setLoopPoints(0, pcm.size, -1)
+                musicTrack?.setVolume(0.18f)
+                musicTrack?.play()
+            } catch (_: Exception) {
+                musicTrack?.release()
+                musicTrack = null
+            }
+        }
+        onDispose {
+            musicTrack?.let { track ->
+                try { if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop() } catch (_: Exception) {}
+                track.release()
+            }
+        }
+    }
+
+    MaterialTheme(colorScheme = lightColorScheme(
+        primary = uiPalette[1], background = pageBg, surface = cardBg,
+        onSurface = textColor, onBackground = textColor
+    )) {
         CompositionLocalProvider(LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl) {
             Scaffold(containerColor = pageBg, bottomBar = {
                 if (page != "onboarding") {
-                NavigationBar(containerColor = Color.White) {
+                NavigationBar(containerColor = cardBg) {
                     NavigationBarItem(selected = page == "home" || page == "trade", onClick = { page = "home" }, icon = { Text("🏠") }, label = { Text(if (english) "Home" else "خانه") })
                     NavigationBarItem(selected = page == "academy" || page == "lesson", onClick = { page = "academy" }, icon = { Text("🎓") }, label = { Text(if (english) "Academy" else "آکادمی") })
                 }
@@ -154,8 +202,8 @@ fun DrazonGame() {
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column {
-                                Text(if (playerName.isBlank()) (if (english) "DRAZON GAME" else "گیم درازون") else playerName, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                                Text("LEARN • PLAY • LEVEL UP", color = palette[1], fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(if (playerName.isBlank()) (if (english) "DRAZON GAME" else "گیم درازون") else playerName, color = textColor, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                                Text("LEARN • PLAY • LEVEL UP", color = uiPalette[1], fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                             IconButton(onClick = { page = "settings" }) {
                                 Text("⚙️", fontSize = 25.sp)
@@ -167,8 +215,8 @@ fun DrazonGame() {
                             item {
                                 Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text("✨", fontSize = 42.sp)
-                                    Text(if (english) "CHOOSE YOUR HERO" else "قهرمانت رو انتخاب کن", color = ink, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                                    Text(if (english) "Pick one character and give them your name." else "یکی از دو شخصیت رو انتخاب کن و اسم خودت رو براش بذار.", color = ink.copy(alpha = 0.72f))
+                                    Text(if (english) "CHOOSE YOUR HERO" else "قهرمانت رو انتخاب کن", color = textColor, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                                    Text(if (english) "Pick one character and give them your name." else "یکی از دو شخصیت رو انتخاب کن و اسم خودت رو براش بذار.", color = textColor.copy(alpha = 0.72f))
                                 }
                             }
                             item {
@@ -176,27 +224,27 @@ fun DrazonGame() {
                                     listOf(0, 1).forEach { avatar ->
                                         val isChosen = avatarType == avatar
                                         Surface(onClick = { avatarType = avatar }, modifier = Modifier.weight(1f),
-                                            color = if (isChosen) palette[avatar].copy(alpha = 0.20f) else Color.White,
+                                            color = if (isChosen) uiPalette[avatar].copy(alpha = 0.20f) else Color.White,
                                             shape = RoundedCornerShape(24.dp),
-                                            border = BorderStroke(if (isChosen) 3.dp else 1.dp, if (isChosen) palette[avatar] else Color(0xFFE7EAF5)),
+                                            border = BorderStroke(if (isChosen) 3.dp else 1.dp, if (isChosen) uiPalette[avatar] else Color(0xFFE7EAF5)),
                                             shadowElevation = if (isChosen) 4.dp else 1.dp) {
                                             Column(Modifier.padding(vertical = 22.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                 Text(if (avatar == 0) "🧑🏻" else "👩🏻", fontSize = 62.sp)
-                                                Text(if (english) { if (avatar == 0) "BOY HERO" else "GIRL HERO" } else { if (avatar == 0) "قهرمان پسر" else "قهرمان دختر" }, color = ink, fontWeight = FontWeight.Black)
-                                                Text(if (isChosen) (if (english) "SELECTED ✓" else "انتخاب شد ✓") else (if (english) "TAP TO SELECT" else "برای انتخاب بزن"), color = palette[avatar], fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                Text(if (english) { if (avatar == 0) "BOY HERO" else "GIRL HERO" } else { if (avatar == 0) "قهرمان پسر" else "قهرمان دختر" }, color = textColor, fontWeight = FontWeight.Black)
+                                                Text(if (isChosen) (if (english) "SELECTED ✓" else "انتخاب شد ✓") else (if (english) "TAP TO SELECT" else "برای انتخاب بزن"), color = uiPalette[avatar], fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     }
                                 }
                             }
                             item {
-                                Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(if (english) "YOUR CHARACTER'S NAME" else "اسم شخصیتت", color = ink, fontWeight = FontWeight.Bold)
+                                Column(Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(if (english) "YOUR CHARACTER'S NAME" else "اسم شخصیتت", color = textColor, fontWeight = FontWeight.Bold)
                                     OutlinedTextField(value = playerName, onValueChange = { playerName = it.take(18) },
                                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                                         placeholder = { Text(if (english) "Enter your name" else "اسم خودت رو وارد کن") },
                                         shape = RoundedCornerShape(14.dp))
-                                    Text(if (english) "You can use up to 18 characters." else "حداکثر ۱۸ کاراکتر.", color = ink.copy(alpha = 0.55f), fontSize = 11.sp)
+                                    Text(if (english) "You can use up to 18 characters." else "حداکثر ۱۸ کاراکتر.", color = textColor.copy(alpha = 0.55f), fontSize = 11.sp)
                                 }
                             }
                             item {
@@ -215,7 +263,7 @@ fun DrazonGame() {
                         }
                         "home" -> {
                             item {
-                                Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(palette[0], palette[1], palette[4])), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(uiPalette[0], uiPalette[1], uiPalette[4])), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                     Text(if (english) "Ready, " + (playerName.ifBlank { "Explorer" }) + "?" else (playerName.ifBlank { "ماجراجو" }) + "، آماده‌ای استاد بازار طلا بشی؟", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                                     Text(if (english) "Practice with virtual XAUUSD scenarios." else "با سناریوهای مجازی طلا مهارتت رو بالا ببر.", color = Color.White)
                                     Text("⭐ " + xp + " XP     🏅 " + wins, color = Color.White, fontWeight = FontWeight.Bold)
@@ -226,8 +274,8 @@ fun DrazonGame() {
                             item { GameCard(4, "🗺️", if (english) "3D adventure world" else "جهان ماجراجویی سه‌بعدی", if (english) "Explore islands and unlock missions" else "جزیره‌ها را کشف کن و مأموریت‌ها را باز کن") { page = "map" } }
                         }
                         "academy" -> {
-                            item { Text(if (english) "TRADING ACADEMY" else "آکادمی معامله‌گری", color = ink, fontSize = 21.sp, fontWeight = FontWeight.Black) }
-                            item { Text(if (english) completed.size.toString() + " of 5 lessons completed" else completed.size.toString() + " از ۵ درس تکمیل شده", color = palette[1], fontWeight = FontWeight.Bold) }
+                            item { Text(if (english) "TRADING ACADEMY" else "آکادمی معامله‌گری", color = textColor, fontSize = 21.sp, fontWeight = FontWeight.Black) }
+                            item { Text(if (english) completed.size.toString() + " of 5 lessons completed" else completed.size.toString() + " از ۵ درس تکمیل شده", color = uiPalette[1], fontWeight = FontWeight.Bold) }
                             items(lessons.size) { index ->
                                 val lesson = lessons[index]
                                 GameCard(index, if (completed.contains(index)) "✅" else "📘",
@@ -241,18 +289,18 @@ fun DrazonGame() {
                         "lesson" -> {
                             val lesson = lessons[lessonIndex]
                             item { TextButton(onClick = { page = "academy" }) { Text(if (english) "← Back to academy" else "→ بازگشت به آکادمی") } }
-                            item { Text((lessonIndex + 1).toString() + ". " + if (english) lesson.en else lesson.fa, color = ink, fontSize = 22.sp, fontWeight = FontWeight.Black) }
+                            item { Text((lessonIndex + 1).toString() + ". " + if (english) lesson.en else lesson.fa, color = textColor, fontSize = 22.sp, fontWeight = FontWeight.Black) }
                             item { InfoPanel(if (english) lesson.bodyEn else lesson.bodyFa) }
-                            item { Text(if (english) lesson.questionEn else lesson.questionFa, color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                            item { Text(if (english) lesson.questionEn else lesson.questionFa, color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
                             val options = if (english) lesson.optionsEn else lesson.optionsFa
                             items(options.size) { index ->
                                 Surface(onClick = { if (!answered) selected = index },
-                                    color = if (selected == index) palette[0].copy(alpha = 0.22f) else Color.White,
+                                    color = if (selected == index) uiPalette[0].copy(alpha = 0.22f) else Color.White,
                                     shape = RoundedCornerShape(16.dp),
-                                    border = BorderStroke(1.dp, if (selected == index) palette[1] else Color(0xFFE7EAF5))) {
+                                    border = BorderStroke(1.dp, if (selected == index) uiPalette[1] else Color(0xFFE7EAF5))) {
                                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(if (selected == index) "🔘" else "⚪", modifier = Modifier.padding(end = 10.dp))
-                                        Text(options[index], color = ink, fontWeight = FontWeight.SemiBold)
+                                        Text(options[index], color = textColor, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
@@ -285,8 +333,8 @@ fun DrazonGame() {
                             }
                         }
                         "map" -> {
-                            item { Text(if (english) "THE GOLDEN ISLANDS" else "جزایر طلایی درازون", color = ink, fontSize = 21.sp, fontWeight = FontWeight.Black) }
-                            item { Text(if (english) "Your adventure begins here. Complete each region to unlock the next." else "ماجراجویی از اینجا شروع می‌شود؛ هر منطقه را کامل کن تا مسیر بعدی باز شود.", color = ink.copy(alpha = 0.72f)) }
+                            item { Text(if (english) "THE GOLDEN ISLANDS" else "جزایر طلایی درازون", color = textColor, fontSize = 21.sp, fontWeight = FontWeight.Black) }
+                            item { Text(if (english) "Your adventure begins here. Complete each region to unlock the next." else "ماجراجویی از اینجا شروع می‌شود؛ هر منطقه را کامل کن تا مسیر بعدی باز شود.", color = textColor.copy(alpha = 0.72f)) }
                             item {
                                 AndroidView(
                                     factory = { ctx -> DrazonWorldView(ctx, avatarType) },
@@ -294,8 +342,8 @@ fun DrazonGame() {
                                 )
                             }
                             item {
-                                Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(if (english) "ADVENTURE ROUTE" else "مسیر ماجراجویی", color = ink, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                                Column(Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(20.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(if (english) "ADVENTURE ROUTE" else "مسیر ماجراجویی", color = textColor, fontWeight = FontWeight.Black, fontSize = 17.sp)
                                     val regions = listOf(
                                         Triple("🌴", if (english) "Candle Cove" else "جزیره کندل‌ها", if (english) "Candlestick basics" else "آموزش کندل‌شناسی"),
                                         Triple("🌊", if (english) "Trend Valley" else "دره روندها", if (english) "Read market structure" else "تشخیص روند بازار"),
@@ -316,17 +364,17 @@ fun DrazonGame() {
                                                 }
                                             },
                                             enabled = unlocked,
-                                            color = if (unlocked) palette[index].copy(alpha = 0.13f) else Color(0xFFF0F1F6),
+                                            color = if (unlocked) uiPalette[index].copy(alpha = 0.13f) else Color(0xFFF0F1F6),
                                             shape = RoundedCornerShape(16.dp),
-                                            border = BorderStroke(1.dp, if (unlocked) palette[index] else Color(0xFFE2E4EC))
+                                            border = BorderStroke(1.dp, if (unlocked) uiPalette[index] else Color(0xFFE2E4EC))
                                         ) {
                                             Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 Text(if (unlocked) region.first else "🔒", fontSize = 25.sp, modifier = Modifier.padding(end = 12.dp))
                                                 Column(Modifier.weight(1f)) {
-                                                    Text(region.second, color = ink, fontWeight = FontWeight.Bold)
-                                                    Text(region.third, color = ink.copy(alpha = 0.65f), fontSize = 12.sp)
+                                                    Text(region.second, color = textColor, fontWeight = FontWeight.Bold)
+                                                    Text(region.third, color = textColor.copy(alpha = 0.65f), fontSize = 12.sp)
                                                 }
-                                                Text(if (completed.contains(index) && index < 5) "✓" else if (unlocked) "➜" else "🔒", color = palette[index], fontWeight = FontWeight.Black)
+                                                Text(if (completed.contains(index) && index < 5) "✓" else if (unlocked) "➜" else "🔒", color = uiPalette[index], fontWeight = FontWeight.Black)
                                             }
                                         }
                                     }
@@ -353,7 +401,7 @@ fun DrazonGame() {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                         Column(Modifier.weight(1f)) {
                                             Text(if (english) "Background music" else "موسیقی پس‌زمینه", color = textColor, fontWeight = FontWeight.Bold)
-                                            Text(if (english) "Music control; audio file will be added in the audio package" else "کلید کنترل موسیقی؛ فایل موسیقی باید جداگانه اضافه شود", color = textColor.copy(alpha = 0.65f), fontSize = 11.sp)
+                                            Text(if (english) "Soft instrumental loop • plays across the game" else "موسیقی ملایم بی‌کلام • هنگام بازی به‌صورت پیوسته پخش می‌شود", color = textColor.copy(alpha = 0.65f), fontSize = 11.sp)
                                         }
                                         Switch(checked = musicEnabled, onCheckedChange = { musicEnabled = it; prefs.edit().putBoolean("music_enabled", it).apply() })
                                     }
@@ -368,25 +416,25 @@ fun DrazonGame() {
                                     Divider()
                                     Text(if (english) "LANGUAGE / زبان" else "زبان بازی", color = textColor, fontWeight = FontWeight.Bold)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Button(onClick = { english = false; prefs.edit().putBoolean("english", false).apply() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (!english) palette[1] else Color.LightGray)) { Text("فارسی") }
-                                        Button(onClick = { english = true; prefs.edit().putBoolean("english", true).apply() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (english) palette[1] else Color.LightGray)) { Text("ENGLISH") }
+                                        Button(onClick = { english = false; prefs.edit().putBoolean("english", false).apply() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (!english) uiPalette[1] else Color.LightGray)) { Text("فارسی") }
+                                        Button(onClick = { english = true; prefs.edit().putBoolean("english", true).apply() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (english) uiPalette[1] else Color.LightGray)) { Text("ENGLISH") }
                                     }
                                 }
                             }
                         }
                         "trade" -> {
                             val scenario = scenarios[scenarioIndex]
-                            item { Text("XAUUSD • DEMO MARKET", color = ink, fontSize = 20.sp, fontWeight = FontWeight.Black) }
+                            item { Text("XAUUSD • DEMO MARKET", color = textColor, fontSize = 20.sp, fontWeight = FontWeight.Black) }
                             item {
                                 Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFFB8F3FF), Color(0xFFE7DFFF))), RoundedCornerShape(24.dp)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(if (english) "Gold / US Dollar" else "طلا / دلار آمریکا", color = ink, fontWeight = FontWeight.Bold)
-                                    Text("$2,650.40", color = ink, fontSize = 32.sp, fontWeight = FontWeight.Black)
-                                    Text(if (english) "Illustrative sample price • not live" else "قیمت نمونه و غیرزنده", color = ink, fontSize = 12.sp)
-                                    Text(if (english) scenario.enTitle else scenario.faTitle, color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                    Text(if (english) scenario.en else scenario.fa, color = ink)
+                                    Text(if (english) "Gold / US Dollar" else "طلا / دلار آمریکا", color = textColor, fontWeight = FontWeight.Bold)
+                                    Text("$2,650.40", color = textColor, fontSize = 32.sp, fontWeight = FontWeight.Black)
+                                    Text(if (english) "Illustrative sample price • not live" else "قیمت نمونه و غیرزنده", color = textColor, fontSize = 12.sp)
+                                    Text(if (english) scenario.enTitle else scenario.faTitle, color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                    Text(if (english) scenario.en else scenario.fa, color = textColor)
                                 }
                             }
-                            item { Text(if (english) "Choose your action" else "تصمیمت چیه؟", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                            item { Text(if (english) "Choose your action" else "تصمیمت چیه؟", color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
                             item {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("BUY", "SELL", "WAIT").forEach { choice ->
@@ -400,7 +448,7 @@ fun DrazonGame() {
                                                 }
                                             }
                                         }, enabled = !scenarioAnswered, modifier = Modifier.weight(1f),
-                                            colors = ButtonDefaults.buttonColors(containerColor = when (choice) { "BUY" -> palette[2]; "SELL" -> palette[4]; else -> palette[1] })) {
+                                            colors = ButtonDefaults.buttonColors(containerColor = when (choice) { "BUY" -> uiPalette[2]; "SELL" -> uiPalette[4]; else -> uiPalette[1] })) {
                                             Text(if (english) choice else when (choice) { "BUY" -> "خرید"; "SELL" -> "فروش"; else -> "صبر" }, color = Color.White, fontWeight = FontWeight.Bold)
                                         }
                                     }
