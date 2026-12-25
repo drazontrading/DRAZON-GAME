@@ -269,9 +269,9 @@ fun DrazonGame() {
                                     Text("⭐ " + xp + " XP     🏅 " + wins, color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            item { GameCard(3, "🎯", if (english) "Market prediction challenge" else "چالش پیش‌بینی بازار", if (english) "Three virtual market scenarios" else "سه سناریوی آموزشی بازار") { page = "trade"; scenarioAnswered = false; scenarioChoice = "" } }
-                            item { GameCard(2, "🎓", if (english) "Trading academy" else "آکادمی معامله‌گری", if (english) "Five lessons with quizzes" else "پنج درس همراه آزمون") { page = "academy" } }
-                            item { GameCard(4, "🗺️", if (english) "3D adventure world" else "جهان ماجراجویی سه‌بعدی", if (english) "Explore islands and unlock missions" else "جزیره‌ها را کشف کن و مأموریت‌ها را باز کن") { page = "map" } }
+                            item { GameCard(3, "🎯", if (english) "Market prediction challenge" else "چالش پیش‌بینی بازار", if (english) "Three virtual market scenarios" else "سه سناریوی آموزشی بازار", monochrome) { page = "trade"; scenarioAnswered = false; scenarioChoice = "" } }
+                            item { GameCard(2, "🎓", if (english) "Trading academy" else "آکادمی معامله‌گری", if (english) "Five lessons with quizzes" else "پنج درس همراه آزمون", monochrome) { page = "academy" } }
+                            item { GameCard(4, "🗺️", if (english) "3D adventure world" else "جهان ماجراجویی سه‌بعدی", if (english) "Explore islands and unlock missions" else "جزیره‌ها را کشف کن و مأموریت‌ها را باز کن", monochrome) { page = "map" } }
                         }
                         "academy" -> {
                             item { Text(if (english) "TRADING ACADEMY" else "آکادمی معامله‌گری", color = textColor, fontSize = 21.sp, fontWeight = FontWeight.Black) }
@@ -281,7 +281,7 @@ fun DrazonGame() {
                                 GameCard(index, if (completed.contains(index)) "✅" else "📘",
                                     (index + 1).toString() + ". " + if (english) lesson.en else lesson.fa,
                                     if (english) { if (completed.contains(index)) "Completed" else "Read and answer • +25 XP" }
-                                    else { if (completed.contains(index)) "تکمیل‌شده" else "مطالعه و پاسخ به آزمون • ۲۵ XP" }) {
+                                    else { if (completed.contains(index)) "تکمیل‌شده" else "مطالعه و پاسخ به آزمون • ۲۵ XP" }, monochrome) {
                                     lessonIndex = index; selected = -1; answered = false; page = "lesson"
                                 }
                             }
@@ -290,7 +290,7 @@ fun DrazonGame() {
                             val lesson = lessons[lessonIndex]
                             item { TextButton(onClick = { page = "academy" }) { Text(if (english) "← Back to academy" else "→ بازگشت به آکادمی") } }
                             item { Text((lessonIndex + 1).toString() + ". " + if (english) lesson.en else lesson.fa, color = textColor, fontSize = 22.sp, fontWeight = FontWeight.Black) }
-                            item { InfoPanel(if (english) lesson.bodyEn else lesson.bodyFa) }
+                            item { InfoPanel(monochrome, if (english) lesson.bodyEn else lesson.bodyFa) }
                             item { Text(if (english) lesson.questionEn else lesson.questionFa, color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
                             val options = if (english) lesson.optionsEn else lesson.optionsFa
                             items(options.size) { index ->
@@ -324,7 +324,7 @@ fun DrazonGame() {
                             }
                             if (answered) item {
                                 val right = selected == lesson.answer
-                                InfoPanel((if (english) { if (right) "Correct! " else "Not quite. " } else { if (right) "آفرین، پاسخ درست است! " else "این پاسخ درست نبود. " }) +
+                                InfoPanel(monochrome, (if (english) { if (right) "Correct! " else "Not quite. " } else { if (right) "آفرین، پاسخ درست است! " else "این پاسخ درست نبود. " }) +
                                     (if (english) lesson.explainEn else lesson.explainFa) +
                                     if (!right && completed.contains(lessonIndex)) (if (english) " You completed this lesson earlier." else " این درس را قبلاً تکمیل کرده‌ای.") else "")
                             }
@@ -337,7 +337,7 @@ fun DrazonGame() {
                             item { Text(if (english) "Your adventure begins here. Complete each region to unlock the next." else "ماجراجویی از اینجا شروع می‌شود؛ هر منطقه را کامل کن تا مسیر بعدی باز شود.", color = textColor.copy(alpha = 0.72f)) }
                             item {
                                 AndroidView(
-                                    factory = { ctx -> DrazonWorldView(ctx, avatarType) },
+                                    factory = { ctx -> DrazonWorldView(ctx, avatarType, monochrome) },
                                     modifier = Modifier.fillMaxWidth().height(300.dp)
                                 )
                             }
@@ -455,7 +455,7 @@ fun DrazonGame() {
                                 }
                             }
                             if (scenarioAnswered) item {
-                                InfoPanel((if (scenarioChoice == scenario.answer) (if (english) "Correct! +20 XP. " else "آفرین! ۲۰ XP گرفتی. ") else (if (english) "Good try. " else "تلاش خوبی بود. ")) +
+                                InfoPanel(monochrome, (if (scenarioChoice == scenario.answer) (if (english) "Correct! +20 XP. " else "آفرین! ۲۰ XP گرفتی. ") else (if (english) "Good try. " else "تلاش خوبی بود. ")) +
                                     (if (english) scenario.whyEn else scenario.whyFa))
                             }
                             if (scenarioAnswered) item {
@@ -474,36 +474,41 @@ fun DrazonGame() {
 }
 
 @Composable
-private fun InfoPanel(message: String) {
-    Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp)).padding(18.dp)) {
-        Text(message, color = ink, lineHeight = 24.sp)
+private fun InfoPanel(monochrome: Boolean, message: String) {
+    val panel = if (monochrome) Color(0xFF252525) else Color.White
+    val foreground = if (monochrome) Color.White else ink
+    Column(Modifier.fillMaxWidth().background(panel, RoundedCornerShape(20.dp)).padding(18.dp)) {
+        Text(message, color = foreground, lineHeight = 24.sp)
     }
 }
 
 @Composable
-private fun GameCard(colorIndex: Int, emoji: String, heading: String, subtitle: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = Color.White, shape = RoundedCornerShape(22.dp), shadowElevation = 2.dp) {
+private fun GameCard(colorIndex: Int, emoji: String, heading: String, subtitle: String, monochrome: Boolean, onClick: () -> Unit) {
+    val panel = if (monochrome) Color(0xFF252525) else Color.White
+    val foreground = if (monochrome) Color.White else ink
+    val accent = if (monochrome) Color(0xFFBDBDBD) else palette[colorIndex]
+    Surface(onClick = onClick, color = panel, shape = RoundedCornerShape(22.dp), shadowElevation = 2.dp) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(54.dp).background(palette[colorIndex].copy(alpha = 0.22f), RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 27.sp) }
+            Box(Modifier.size(54.dp).background(accent.copy(alpha = 0.22f), RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 27.sp) }
             Column(Modifier.weight(1f)) {
-                Text(heading, color = ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(subtitle, color = ink.copy(alpha = 0.65f), fontSize = 12.sp)
+                Text(heading, color = foreground, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(subtitle, color = foreground.copy(alpha = 0.70f), fontSize = 12.sp)
             }
-            Text("›", color = palette[colorIndex], fontSize = 28.sp, fontWeight = FontWeight.Black)
+            Text("›", color = accent, fontSize = 28.sp, fontWeight = FontWeight.Black)
         }
     }
 }
 
 /** Lightweight, real OpenGL ES 2.0 3D island scene used as the adventure-map backdrop. */
-private class DrazonWorldView(context: android.content.Context, avatarType: Int) : GLSurfaceView(context) {
+private class DrazonWorldView(context: android.content.Context, avatarType: Int, monochrome: Boolean) : GLSurfaceView(context) {
     init {
         setEGLContextClientVersion(2)
-        setRenderer(IslandWorldRenderer(avatarType))
+        setRenderer(IslandWorldRenderer(avatarType, monochrome))
         renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
     }
 }
 
-private class IslandWorldRenderer(private val avatarType: Int) : GLSurfaceView.Renderer {
+private class IslandWorldRenderer(private val avatarType: Int, private val monochrome: Boolean) : GLSurfaceView.Renderer {
     private var program = 0
     private var positionHandle = 0
     private var colorHandle = 0
@@ -528,7 +533,7 @@ private class IslandWorldRenderer(private val avatarType: Int) : GLSurfaceView.R
     """.trimIndent()
 
     override fun onSurfaceCreated(gl: javax.microedition.khronos.opengles.GL10?, config: javax.microedition.khronos.egl.EGLConfig?) {
-        GLES20.glClearColor(0.69f, 0.88f, 1f, 1f)
+        if (monochrome) GLES20.glClearColor(0.08f, 0.08f, 0.08f, 1f) else GLES20.glClearColor(0.69f, 0.88f, 1f, 1f)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_CULL_FACE)
         val v = loadShader(GLES20.GL_VERTEX_SHADER, vertexShader)
@@ -595,7 +600,8 @@ private class IslandWorldRenderer(private val avatarType: Int) : GLSurfaceView.R
         Matrix.scaleM(model, 0, sx, sy, sz)
         Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
         GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
-        GLES20.glUniform4f(colorHandle, r, g, b, 1f)
+        val shade = if (monochrome) 0.2126f * r + 0.7152f * g + 0.0722f * b else -1f
+        GLES20.glUniform4f(colorHandle, if (monochrome) shade else r, if (monochrome) shade else g, if (monochrome) shade else b, 1f)
         vertices.position(0)
         GLES20.glEnableVertexAttribArray(positionHandle)
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 0, vertices)
