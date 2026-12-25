@@ -1,6 +1,12 @@
 package com.drazon.game
 
 import android.os.Bundle
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.opengl.Matrix
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -20,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 
 private val ink = Color(0xFF26345A)
 private val bg = Color(0xFFF4F8FF)
@@ -158,7 +165,7 @@ fun DrazonGame() {
                             }
                             item { GameCard(3, "🎯", if (english) "Gold market challenge" else "چالش بازار طلا", if (english) "Three virtual market scenarios" else "سه سناریوی آموزشی بازار") { page = "trade"; scenarioAnswered = false; scenarioChoice = "" } }
                             item { GameCard(2, "🎓", if (english) "Trading academy" else "آکادمی معامله‌گری", if (english) "Five lessons with quizzes" else "پنج درس همراه آزمون") { page = "academy" } }
-                            item { GameCard(4, "🗺️", if (english) "Adventure map" else "نقشه ماجراجویی", if (english) "Complete lessons to collect XP" else "درس‌ها را کامل کن و XP بگیر") { page = "academy" } }
+                            item { GameCard(4, "🗺️", if (english) "3D adventure world" else "جهان ماجراجویی سه‌بعدی", if (english) "Explore islands and unlock missions" else "جزیره‌ها را کشف کن و مأموریت‌ها را باز کن") { page = "map" } }
                         }
                         "academy" -> {
                             item { Text(if (english) "TRADING ACADEMY" else "آکادمی معامله‌گری", color = ink, fontSize = 21.sp, fontWeight = FontWeight.Black) }
@@ -217,6 +224,55 @@ fun DrazonGame() {
                             }
                             if (answered) item {
                                 Button(onClick = { page = "academy" }, modifier = Modifier.fillMaxWidth()) { Text(if (english) "Continue" else "ادامه") }
+                            }
+                        }
+                        "map" -> {
+                            item { Text(if (english) "THE GOLDEN ISLANDS" else "جزایر طلایی درازون", color = ink, fontSize = 21.sp, fontWeight = FontWeight.Black) }
+                            item { Text(if (english) "Your adventure begins here. Complete each region to unlock the next." else "ماجراجویی از اینجا شروع می‌شود؛ هر منطقه را کامل کن تا مسیر بعدی باز شود.", color = ink.copy(alpha = 0.72f)) }
+                            item {
+                                AndroidView(
+                                    factory = { ctx -> DrazonWorldView(ctx) },
+                                    modifier = Modifier.fillMaxWidth().height(300.dp)
+                                )
+                            }
+                            item {
+                                Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp)).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(if (english) "ADVENTURE ROUTE" else "مسیر ماجراجویی", color = ink, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                                    val regions = listOf(
+                                        Triple("🌴", if (english) "Candle Cove" else "جزیره کندل‌ها", if (english) "Candlestick basics" else "آموزش کندل‌شناسی"),
+                                        Triple("🌊", if (english) "Trend Valley" else "دره روندها", if (english) "Read market structure" else "تشخیص روند بازار"),
+                                        Triple("💎", if (english) "Crystal Caves" else "غار کریستالی", if (english) "Support & resistance" else "حمایت و مقاومت"),
+                                        Triple("🌋", if (english) "Risk Volcano" else "آتشفشان مدیریت ریسک", if (english) "Protect your capital" else "محافظت از سرمایه"),
+                                        Triple("🏰", if (english) "Gold Master Castle" else "قلعه استاد طلا", if (english) "Final market challenge" else "چالش نهایی بازار")
+                                    )
+                                    regions.forEachIndexed { index, region ->
+                                        val unlocked = completed.size >= index
+                                        Surface(
+                                            onClick = {
+                                                if (unlocked) {
+                                                    if (index < 4) {
+                                                        lessonIndex = index; selected = -1; answered = false; page = "lesson"
+                                                    } else {
+                                                        scenarioIndex = 2; scenarioAnswered = false; scenarioChoice = ""; page = "trade"
+                                                    }
+                                                }
+                                            },
+                                            enabled = unlocked,
+                                            color = if (unlocked) palette[index].copy(alpha = 0.13f) else Color(0xFFF0F1F6),
+                                            shape = RoundedCornerShape(16.dp),
+                                            border = BorderStroke(1.dp, if (unlocked) palette[index] else Color(0xFFE2E4EC))
+                                        ) {
+                                            Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Text(if (unlocked) region.first else "🔒", fontSize = 25.sp, modifier = Modifier.padding(end = 12.dp))
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(region.second, color = ink, fontWeight = FontWeight.Bold)
+                                                    Text(region.third, color = ink.copy(alpha = 0.65f), fontSize = 12.sp)
+                                                }
+                                                Text(if (completed.contains(index) && index < 5) "✓" else if (unlocked) "➜" else "🔒", color = palette[index], fontWeight = FontWeight.Black)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                         "profile" -> {
@@ -301,6 +357,114 @@ private fun GameCard(colorIndex: Int, emoji: String, heading: String, subtitle: 
                 Text(subtitle, color = ink.copy(alpha = 0.65f), fontSize = 12.sp)
             }
             Text("›", color = palette[colorIndex], fontSize = 28.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
+/** Lightweight, real OpenGL ES 2.0 3D island scene used as the adventure-map backdrop. */
+private class DrazonWorldView(context: android.content.Context) : GLSurfaceView(context) {
+    init {
+        setEGLContextClientVersion(2)
+        setRenderer(IslandWorldRenderer())
+        renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+    }
+}
+
+private class IslandWorldRenderer : GLSurfaceView.Renderer {
+    private var program = 0
+    private var positionHandle = 0
+    private var colorHandle = 0
+    private var mvpHandle = 0
+    private lateinit var vertices: FloatBuffer
+    private val projection = FloatArray(16)
+    private val view = FloatArray(16)
+    private val model = FloatArray(16)
+    private val vp = FloatArray(16)
+    private val mvp = FloatArray(16)
+    private val vertexCount = 36
+
+    private val vertexShader = """
+        uniform mat4 uMVP;
+        attribute vec4 aPosition;
+        void main() { gl_Position = uMVP * aPosition; }
+    """.trimIndent()
+    private val fragmentShader = """
+        precision mediump float;
+        uniform vec4 uColor;
+        void main() { gl_FragColor = uColor; }
+    """.trimIndent()
+
+    override fun onSurfaceCreated(gl: javax.microedition.khronos.opengles.GL10?, config: javax.microedition.khronos.egl.EGLConfig?) {
+        GLES20.glClearColor(0.69f, 0.88f, 1f, 1f)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        GLES20.glEnable(GLES20.GL_CULL_FACE)
+        val v = loadShader(GLES20.GL_VERTEX_SHADER, vertexShader)
+        val f = loadShader(GLES20.GL_FRAGMENT_SHADER, fragmentShader)
+        program = GLES20.glCreateProgram().also {
+            GLES20.glAttachShader(it, v); GLES20.glAttachShader(it, f); GLES20.glLinkProgram(it)
+        }
+        positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
+        colorHandle = GLES20.glGetUniformLocation(program, "uColor")
+        mvpHandle = GLES20.glGetUniformLocation(program, "uMVP")
+        val cube = floatArrayOf(
+            -1f,-1f, 1f,  1f,-1f, 1f,  1f, 1f, 1f,  -1f,-1f, 1f,  1f,1f,1f,  -1f,1f,1f,
+            -1f,-1f,-1f, -1f,1f,-1f, 1f,1f,-1f,  -1f,-1f,-1f, 1f,1f,-1f, 1f,-1f,-1f,
+            -1f,1f,-1f, -1f,1f,1f, 1f,1f,1f,  -1f,1f,-1f, 1f,1f,1f, 1f,1f,-1f,
+            -1f,-1f,-1f, 1f,-1f,-1f, 1f,-1f,1f,  -1f,-1f,-1f, 1f,-1f,1f, -1f,-1f,1f,
+            1f,-1f,-1f, 1f,1f,-1f, 1f,1f,1f,  1f,-1f,-1f, 1f,1f,1f, 1f,-1f,1f,
+            -1f,-1f,-1f, -1f,-1f,1f, -1f,1f,1f,  -1f,-1f,-1f, -1f,1f,1f, -1f,1f,-1f
+        )
+        vertices = ByteBuffer.allocateDirect(cube.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        vertices.put(cube).position(0)
+    }
+
+    override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) {
+        GLES20.glViewport(0, 0, width, height)
+        Matrix.perspectiveM(projection, 0, 38f, width.toFloat() / height.coerceAtLeast(1), 0.1f, 100f)
+        Matrix.setLookAtM(view, 0, 8.5f, 8f, 11f, 0f, 0f, 0f, 0f, 1f, 0f)
+    }
+
+    override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) {
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        GLES20.glUseProgram(program)
+        Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
+        // Floating pastel island base, stepping stones and five colorful adventure zones.
+        drawCube(-0.2f, -1.05f, 0f, 5.2f, 0.32f, 3.7f, 0.22f, 0.78f, 0.72f)
+        drawCube(-0.2f, -0.75f, 0f, 4.7f, 0.18f, 3.2f, 0.35f, 0.88f, 0.75f)
+        drawCube(-2.8f, -0.50f, -1.5f, 0.65f, 0.18f, 0.65f, 0.25f, 0.75f, 0.98f)
+        drawCube(-1.5f, -0.42f, -0.8f, 0.55f, 0.18f, 0.55f, 0.65f, 0.52f, 0.98f)
+        drawCube(0f, -0.35f, 0f, 0.55f, 0.18f, 0.55f, 1f, 0.68f, 0.30f)
+        drawCube(1.5f, -0.28f, 0.9f, 0.55f, 0.18f, 0.55f, 0.35f, 0.86f, 0.95f)
+        drawCube(2.8f, -0.20f, 1.65f, 0.72f, 0.25f, 0.72f, 0.98f, 0.48f, 0.72f)
+        // Candy-colored landmark towers.
+        drawCube(-3.0f, -0.05f, -1.7f, 0.35f, 0.75f, 0.35f, 0.20f, 0.72f, 0.98f)
+        drawCube(-1.7f, 0.10f, -0.9f, 0.42f, 0.95f, 0.42f, 0.60f, 0.45f, 0.95f)
+        drawCube(0f, 0.25f, 0f, 0.45f, 1.15f, 0.45f, 1f, 0.68f, 0.28f)
+        drawCube(1.6f, 0.35f, 1.0f, 0.42f, 1.05f, 0.42f, 0.25f, 0.78f, 0.95f)
+        drawCube(3.0f, 0.55f, 1.8f, 0.62f, 1.35f, 0.62f, 0.98f, 0.40f, 0.68f)
+        // Tiny explorer avatar.
+        drawCube(-2.2f, 0.35f, -1.15f, 0.22f, 0.34f, 0.22f, 1f, 0.88f, 0.30f)
+        drawCube(-2.2f, 0.82f, -1.15f, 0.20f, 0.20f, 0.20f, 1f, 0.65f, 0.48f)
+    }
+
+    private fun drawCube(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float, r: Float, g: Float, b: Float) {
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, x, y, z)
+        Matrix.scaleM(model, 0, sx, sy, sz)
+        Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
+        GLES20.glUniform4f(colorHandle, r, g, b, 1f)
+        vertices.position(0)
+        GLES20.glEnableVertexAttribArray(positionHandle)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 0, vertices)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, vertexCount)
+        GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    private fun loadShader(type: Int, source: String): Int {
+        return GLES20.glCreateShader(type).also {
+            GLES20.glShaderSource(it, source)
+            GLES20.glCompileShader(it)
         }
     }
 }
