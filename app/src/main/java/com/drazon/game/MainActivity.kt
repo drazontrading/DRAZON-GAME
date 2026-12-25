@@ -79,9 +79,32 @@ fun DrazonGame() {
     var playerName by remember { mutableStateOf(prefs.getString("player_name", "") ?: "") }
     var avatarType by remember { mutableIntStateOf(prefs.getInt("avatar_type", 0)) }
     var page by remember { mutableStateOf(if (prefs.getBoolean("onboarding_done", false)) "home" else "onboarding") }
-    var lessonIndex by remember { mutableIntStateOf(0) }
-    var selected by remember { mutableIntStateOf(-1) }
-    var answered by remember { mutableStateOf(false) }
+    var lessonIndex by remember { mutableIntStateOf(prefs.getInt("quiz_index", 0).coerceIn(0, lessons.size)) }
+    var selected by remember { mutableIntStateOf(prefs.getInt("quiz_selected", -1)) }
+    var answered by remember { mutableStateOf(prefs.getBoolean("quiz_answered", false)) }
+    val pageHistory = remember { mutableStateListOf<String>() }
+    fun goTo(next: String) {
+        if (next != page) {
+            pageHistory.add(page)
+            page = next
+        }
+    }
+    fun goBack() {
+        if (pageHistory.isNotEmpty()) page = pageHistory.removeAt(pageHistory.lastIndex)
+        else page = "home"
+    }
+    val savedAnswers = remember {
+        mutableStateMapOf<Int, Int>().also { map ->
+            (prefs.getStringSet("quiz_answers", emptySet()) ?: emptySet()).forEach { entry ->
+                val parts = entry.split(":")
+                if (parts.size == 2) {
+                    val q = parts[0].toIntOrNull()
+                    val a = parts[1].toIntOrNull()
+                    if (q != null && a != null) map[q] = a
+                }
+            }
+        }
+    }
     var scenarioIndex by remember { mutableIntStateOf(prefs.getInt("scenario", 0) % scenarios.size) }
     var scenarioChoice by remember { mutableStateOf("") }
     var scenarioAnswered by remember { mutableStateOf(false) }
@@ -174,8 +197,8 @@ fun DrazonGame() {
             Scaffold(containerColor = pageBg, bottomBar = {
                 if (page != "onboarding") {
                 NavigationBar(containerColor = cardBg) {
-                    NavigationBarItem(selected = page == "home" || page == "trade", onClick = { page = "home" }, icon = { Text("🏠") }, label = { Text(if (english) "Home" else "خانه") })
-                    NavigationBarItem(selected = page == "academy" || page == "lesson", onClick = { page = "academy" }, icon = { Text("🎓") }, label = { Text(if (english) "Academy" else "آکادمی") })
+                    NavigationBarItem(selected = page == "home" || page == "trade", onClick = { goTo("home") }, icon = { Text("🏠") }, label = { Text(if (english) "Home" else "خانه") })
+                    NavigationBarItem(selected = page == "academy" || page == "lesson", onClick = { goTo("academy") }, icon = { Text("🎓") }, label = { Text(if (english) "Academy" else "آکادمی") })
                 }
                 }
             }) { padding ->
@@ -190,7 +213,8 @@ fun DrazonGame() {
                                 Text(if (playerName.isBlank()) (if (english) "DRAZON GAME" else "گیم درازون") else playerName, color = textColor, fontSize = 24.sp, fontWeight = FontWeight.Black)
                                 Text("LEARN • PLAY • LEVEL UP", color = uiPalette[1], fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
-                            IconButton(onClick = { page = "settings" }) {
+                            }
+                            IconButton(onClick = { goTo("settings") }) {
                                 Text("⚙️", fontSize = 25.sp)
                             }
                         }
@@ -238,7 +262,7 @@ fun DrazonGame() {
                                     if (cleanName.isNotEmpty()) {
                                         playerName = cleanName
                                         prefs.edit().putString("player_name", cleanName).putInt("avatar_type", avatarType).putBoolean("onboarding_done", true).apply()
-                                        page = "home"
+                                        goTo("home")
                                     }
                                 }, enabled = playerName.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth().height(54.dp),
                                     shape = RoundedCornerShape(18.dp)) {
@@ -254,68 +278,91 @@ fun DrazonGame() {
                                     Text("⭐ " + xp + " XP     🏅 " + wins, color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            item { GameCard(2, "🧠", if (english) "TRADER TEST • 100 QUESTIONS" else "آزمون تریدر • ۱۰۰ سؤال", if (english) "4 tiers • 25 questions each • 100 total" else "۴ سطح • هر سطح ۲۵ سؤال • مجموعاً ۱۰۰ سؤال", monochrome) { page = "academy" } }
-                            item { GameCard(3, "📈", if (english) "MARKET PREDICTION • 40 SCENARIOS" else "چالش پیش‌بینی بازار • ۴۰ سناریو", if (english) "40 virtual scenarios • 4 difficulty tiers" else "۴۰ سناریوی مجازی • ۴ سطح دشواری", monochrome) { page = "trade"; scenarioAnswered = false; scenarioChoice = "" } }
-                            item { GameCard(4, "🎮", if (english) "TRADER MISSIONS • 40 MISSIONS" else "مأموریت معامله‌گر • ۴۰ مأموریت", if (english) "Mission content is being built" else "مراحل مأموریت هنوز در حال ساخت است", monochrome) { page = "map" } }
-                            item { GameCard(1, "🗺️", if (english) "3D adventure world" else "جهان ماجراجویی سه‌بعدی", if (english) "Explore the five golden regions" else "کشف پنج منطقه جزایر طلایی", monochrome) { page = "map" } }
+                            item { GameCard(2, "🧠", if (english) "TRADER TEST • 100 QUESTIONS" else "آزمون تریدر • ۱۰۰ سؤال", if (english) "One question at a time • progress saved" else "سؤال‌ها پشت‌سرهم • ذخیره خودکار پاسخ‌ها", monochrome) {
+                                lessonIndex = prefs.getInt("quiz_index", 0).coerceIn(0, lessons.size)
+                                selected = if (prefs.getBoolean("quiz_answered", false)) prefs.getInt("quiz_selected", -1) else -1
+                                answered = prefs.getBoolean("quiz_answered", false)
+                                goTo("academy")
+                            } }
+                            item { GameCard(3, "📈", if (english) "MARKET PREDICTION • 40 SCENARIOS" else "چالش پیش‌بینی بازار • ۴۰ سناریو", if (english) "40 virtual scenarios • 4 difficulty tiers" else "۴۰ سناریوی مجازی • ۴ سطح دشواری", monochrome) { goTo("trade"); scenarioAnswered = false; scenarioChoice = "" } }
+                            item { GameCard(4, "🎮", if (english) "TRADER MISSIONS • 40 MISSIONS" else "مأموریت معامله‌گر • ۴۰ مأموریت", if (english) "Mission content is being built" else "مراحل مأموریت هنوز در حال ساخت است", monochrome) { goTo("map") } }
+                            item { GameCard(1, "🗺️", if (english) "3D adventure world" else "جهان ماجراجویی سه‌بعدی", if (english) "Explore the five golden regions" else "کشف پنج منطقه جزایر طلایی", monochrome) { goTo("map") } }
                         }
-                        "academy" -> {
-                            item { Text(if (english) "TRADING ACADEMY" else "آکادمی معامله‌گری", color = textColor, fontSize = 21.sp, fontWeight = FontWeight.Black) }
-                            item { Text(if (english) completed.size.toString() + " of 100 questions completed" else completed.size.toString() + " از ۱۰۰ سؤال تکمیل شده", color = uiPalette[1], fontWeight = FontWeight.Bold) }
-                            items(lessons.size) { index ->
-                                val lesson = lessons[index]
-                                GameCard(index, if (completed.contains(index)) "✅" else "📘",
-                                    (index + 1).toString() + ". " + if (english) lesson.en else lesson.fa,
-                                    if (english) { if (completed.contains(index)) "Completed" else "Read and answer • +25 XP" }
-                                    else { if (completed.contains(index)) "تکمیل‌شده" else "مطالعه و پاسخ به آزمون • ۲۵ XP" }, monochrome) {
-                                    lessonIndex = index; selected = -1; answered = false; page = "lesson"
-                                }
-                            }
-                        }
-                        "lesson" -> {
-                            val lesson = lessons[lessonIndex]
-                            item { TextButton(onClick = { page = "academy" }) { Text(if (english) "← Back to academy" else "→ بازگشت به آکادمی") } }
-                            item { Text((lessonIndex + 1).toString() + ". " + if (english) lesson.en else lesson.fa, color = textColor, fontSize = 22.sp, fontWeight = FontWeight.Black) }
-                            item { InfoPanel(monochrome, if (english) lesson.bodyEn else lesson.bodyFa) }
-                            item { Text(if (english) lesson.questionEn else lesson.questionFa, color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-                            val options = if (english) lesson.optionsEn else lesson.optionsFa
-                            items(options.size) { index ->
-                                Surface(onClick = { if (!answered) selected = index },
-                                    color = if (selected == index) uiPalette[0].copy(alpha = 0.22f) else Color.White,
-                                    shape = RoundedCornerShape(16.dp),
-                                    border = BorderStroke(1.dp, if (selected == index) uiPalette[1] else Color(0xFFE7EAF5))) {
-                                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(if (selected == index) "🔘" else "⚪", modifier = Modifier.padding(end = 10.dp))
-                                        Text(options[index], color = textColor, fontWeight = FontWeight.SemiBold)
+                        "academy", "lesson" -> {
+                            if (lessonIndex >= lessons.size) {
+                                item {
+                                    Column(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                        Text("🏆", fontSize = 58.sp)
+                                        Text(if (english) "100 QUESTIONS COMPLETED!" else "هر ۱۰۰ سؤال رو به پایان رسوندی!", color = textColor, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                                        Text(if (english) "Your progress is saved on this device." else "تمام پاسخ‌ها و پیشرفتت روی همین گوشی ذخیره شده.", color = textColor)
+                                        Button(onClick = { goTo("home") }, modifier = Modifier.fillMaxWidth()) { Text(if (english) "Back to home" else "بازگشت به خانه") }
                                     }
                                 }
-                            }
-                            item {
-                                Button(onClick = {
-                                    if (!answered && selected >= 0) {
-                                        answered = true
-                                        if (selected == lesson.answer) {
-                                            if (!completed.contains(lessonIndex)) {
+                            } else {
+                                val lesson = lessons[lessonIndex]
+                                item {
+                                    Text(if (english) "TRADER TEST • QUESTION ${lessonIndex + 1} / 100" else "آزمون تریدر • سؤال ${lessonIndex + 1} از ۱۰۰", color = textColor, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                                    Spacer(Modifier.height(6.dp))
+                                    LinearProgressIndicator(progress = { (lessonIndex.toFloat() / lessons.size).coerceIn(0f,1f) }, modifier = Modifier.fillMaxWidth(), color = uiPalette[1])
+                                    Text(if (english) "${completed.size} correct answers saved" else "${completed.size} پاسخ صحیح ثبت‌شده", color = uiPalette[1], fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                                item { Text(if (english) lesson.en else lesson.fa, color = textColor, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                                item { InfoPanel(monochrome, if (english) lesson.bodyEn else lesson.bodyFa) }
+                                item { Text(if (english) lesson.questionEn else lesson.questionFa, color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                                val options = if (english) lesson.optionsEn else lesson.optionsFa
+                                items(options.size) { optionIndex ->
+                                    Surface(onClick = {
+                                        if (!answered) selected = optionIndex
+                                    }, color = if (selected == optionIndex) uiPalette[0].copy(alpha = 0.22f) else cardBg,
+                                        shape = RoundedCornerShape(16.dp),
+                                        border = BorderStroke(1.dp, if (selected == optionIndex) uiPalette[1] else Color(0xFFE7EAF5))) {
+                                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(if (selected == optionIndex) "🔘" else "⚪", modifier = Modifier.padding(end = 10.dp))
+                                            Text(options[optionIndex], color = textColor, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                }
+                                item {
+                                    Button(onClick = {
+                                        if (!answered && selected >= 0) {
+                                            answered = true
+                                            savedAnswers[lessonIndex] = selected
+                                            val answerSet = savedAnswers.map { "${it.key}:${it.value}" }.toSet()
+                                            prefs.edit().putStringSet("quiz_answers", answerSet)
+                                                .putInt("quiz_index", lessonIndex)
+                                                .putInt("quiz_selected", selected)
+                                                .putBoolean("quiz_answered", true).apply()
+                                            if (selected == lesson.answer && !completed.contains(lessonIndex)) {
                                                 completed.add(lessonIndex)
                                                 prefs.edit().putStringSet("completed", completed.map { it.toString() }.toSet()).apply()
                                                 award(25)
+                                                wins += 1
+                                                prefs.edit().putInt("wins", wins).apply()
                                             }
-                                            wins += 1
-                                            prefs.edit().putInt("wins", wins).apply()
+                                        }
+                                    }, enabled = selected >= 0 && !answered, modifier = Modifier.fillMaxWidth()) {
+                                        Text(if (english) "Save answer" else "ثبت پاسخ")
+                                    }
+                                }
+                                if (answered) {
+                                    item {
+                                        val right = selected == lesson.answer
+                                        InfoPanel(monochrome, (if (english) { if (right) "Correct! " else "Not quite. " } else { if (right) "آفرین، پاسخ درست است! " else "این پاسخ درست نبود. " }) +
+                                            (if (english) lesson.explainEn else lesson.explainFa))
+                                    }
+                                    item {
+                                        Button(onClick = {
+                                            lessonIndex = (lessonIndex + 1).coerceAtMost(lessons.size)
+                                            selected = savedAnswers[lessonIndex] ?: -1
+                                            answered = savedAnswers.containsKey(lessonIndex)
+                                            prefs.edit().putInt("quiz_index", lessonIndex)
+                                                .putInt("quiz_selected", selected)
+                                                .putBoolean("quiz_answered", answered).apply()
+                                        }, modifier = Modifier.fillMaxWidth()) {
+                                            Text(if (english) { if (lessonIndex == lessons.lastIndex) "Finish test" else "Next question →" } else { if (lessonIndex == lessons.lastIndex) "پایان آزمون" else "سؤال بعدی ←" })
                                         }
                                     }
-                                }, enabled = selected >= 0 && !answered, modifier = Modifier.fillMaxWidth()) {
-                                    Text(if (english) "Check answer" else "بررسی پاسخ")
                                 }
-                            }
-                            if (answered) item {
-                                val right = selected == lesson.answer
-                                InfoPanel(monochrome, (if (english) { if (right) "Correct! " else "Not quite. " } else { if (right) "آفرین، پاسخ درست است! " else "این پاسخ درست نبود. " }) +
-                                    (if (english) lesson.explainEn else lesson.explainFa) +
-                                    if (!right && completed.contains(lessonIndex)) (if (english) " You completed this lesson earlier." else " این درس را قبلاً تکمیل کرده‌ای.") else "")
-                            }
-                            if (answered) item {
-                                Button(onClick = { page = "academy" }, modifier = Modifier.fillMaxWidth()) { Text(if (english) "Continue" else "ادامه") }
                             }
                         }
                         "map" -> {
@@ -343,9 +390,9 @@ fun DrazonGame() {
                                             onClick = {
                                                 if (unlocked) {
                                                     if (index < 4) {
-                                                        lessonIndex = index; selected = -1; answered = false; page = "lesson"
+                                                        lessonIndex = index; selected = -1; answered = false; goTo("lesson")
                                                     } else {
-                                                        scenarioIndex = 2; scenarioAnswered = false; scenarioChoice = ""; page = "trade"
+                                                        scenarioIndex = 2; scenarioAnswered = false; scenarioChoice = ""; goTo("trade")
                                                     }
                                                 }
                                             },
@@ -463,90 +510,82 @@ fun DrazonGame() {
 @Composable
 private fun CharacterPortrait(avatarType: Int, modifier: Modifier = Modifier) {
     val female = avatarType == 1
-    val backdrop = if (female) listOf(Color(0xFFFFE6F1), Color(0xFFE7E0FF))
+    val backdrop = if (female) listOf(Color(0xFFFFE1F0), Color(0xFFE3D9FF))
         else listOf(Color(0xFFDDF5FF), Color(0xFFE5E9FF))
     Box(modifier.background(Brush.linearGradient(backdrop), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             fun p(x: Float, y: Float) = Offset(w * x, h * y)
-            val skin = Color(0xFFF1C6A7)
-            val skinShade = Color(0xFFD99F82)
-            val hair = if (female) Color(0xFF68405D) else Color(0xFF49352F)
-            val hairLight = if (female) Color(0xFF9B668A) else Color(0xFF806052)
-            val eye = Color(0xFF4A332D)
+            val skin = Color(0xFFF2C9AD)
+            val shade = Color(0xFFD99F82)
+            val hair = if (female) Color(0xFF59334E) else Color(0xFF49352F)
+            val shine = if (female) Color(0xFFB978A0) else Color(0xFF96705D)
+            val eye = Color(0xFF49312D)
 
-            // Hair silhouette behind the face.
             if (female) {
-                val back = Path().apply {
-                    moveTo(w*.22f,h*.43f); cubicTo(w*.15f,h*.16f,w*.31f,h*.07f,w*.50f,h*.09f)
-                    cubicTo(w*.79f,h*.07f,w*.88f,h*.28f,w*.79f,h*.58f)
-                    lineTo(w*.76f,h*.91f); cubicTo(w*.68f,h*.98f,w*.62f,h*.83f,w*.60f,h*.66f)
-                    lineTo(w*.39f,h*.66f); cubicTo(w*.36f,h*.88f,w*.27f,h*.98f,w*.20f,h*.88f)
+                // Long, flowing hair framing the face and falling well below the chin.
+                val longHair = Path().apply {
+                    moveTo(w*.22f,h*.43f)
+                    cubicTo(w*.12f,h*.18f,w*.27f,h*.06f,w*.49f,h*.07f)
+                    cubicTo(w*.77f,h*.04f,w*.90f,h*.20f,w*.81f,h*.47f)
+                    cubicTo(w*.91f,h*.67f,w*.82f,h*.91f,w*.70f,h*.96f)
+                    cubicTo(w*.65f,h*.88f,w*.70f,h*.70f,w*.65f,h*.60f)
+                    lineTo(w*.35f,h*.60f)
+                    cubicTo(w*.31f,h*.76f,w*.36f,h*.91f,w*.27f,h*.97f)
+                    cubicTo(w*.12f,h*.86f,w*.12f,h*.62f,w*.22f,h*.43f)
                     close()
                 }
-                drawPath(back, hair)
+                drawPath(longHair,hair)
+                // Face is intentionally ear-free for the girl character.
+                drawOval(skin, topLeft=p(.25f,.20f), size=androidx.compose.ui.geometry.Size(w*.50f,h*.62f))
+                drawOval(Color(0xFFFFE0CA).copy(alpha=.5f), topLeft=p(.32f,.25f), size=androidx.compose.ui.geometry.Size(w*.36f,h*.46f))
+                val fringe=Path().apply {
+                    moveTo(w*.22f,h*.40f)
+                    cubicTo(w*.18f,h*.17f,w*.32f,h*.08f,w*.50f,h*.10f)
+                    cubicTo(w*.72f,h*.08f,w*.84f,h*.23f,w*.78f,h*.42f)
+                    cubicTo(w*.69f,h*.34f,w*.66f,h*.27f,w*.57f,h*.27f)
+                    cubicTo(w*.48f,h*.37f,w*.36f,h*.34f,w*.22f,h*.40f)
+                    close()
+                }
+                drawPath(fringe,hair)
+                // Glossy curved strands make the long hairstyle read clearly.
+                drawPath(Path().apply { moveTo(w*.25f,h*.38f); cubicTo(w*.18f,h*.56f,w*.22f,h*.82f,w*.28f,h*.91f) },
+                    shine, style=Stroke(width=w*.025f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
+                drawPath(Path().apply { moveTo(w*.76f,h*.37f); cubicTo(w*.84f,h*.56f,w*.79f,h*.82f,w*.71f,h*.92f) },
+                    shine, style=Stroke(width=w*.025f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
+                drawPath(Path().apply { moveTo(w*.33f,h*.20f); cubicTo(w*.43f,h*.11f,w*.62f,h*.12f,w*.72f,h*.27f) },
+                    shine, style=Stroke(width=w*.027f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
             } else {
+                drawOval(shade, topLeft=p(.18f,.39f), size=androidx.compose.ui.geometry.Size(w*.16f,h*.22f))
+                drawOval(shade, topLeft=p(.66f,.39f), size=androidx.compose.ui.geometry.Size(w*.16f,h*.22f))
                 drawOval(hair, topLeft=p(.19f,.12f), size=androidx.compose.ui.geometry.Size(w*.62f,h*.54f))
-            }
-
-            // Ears and softly shaped face.
-            drawOval(skinShade, topLeft=p(.18f,.39f), size=androidx.compose.ui.geometry.Size(w*.16f,h*.23f))
-            drawOval(skinShade, topLeft=p(.66f,.39f), size=androidx.compose.ui.geometry.Size(w*.16f,h*.23f))
-            drawOval(skin, topLeft=p(.24f,.20f), size=androidx.compose.ui.geometry.Size(w*.52f,h*.65f))
-            drawOval(Color(0xFFFFD8BE).copy(alpha=.55f), topLeft=p(.31f,.25f), size=androidx.compose.ui.geometry.Size(w*.38f,h*.48f))
-
-            // Hairline and hairstyle.
-            val fringe = Path().apply {
-                moveTo(w*.22f,h*.43f)
-                cubicTo(w*.19f,h*.18f,w*.32f,h*.09f,w*.51f,h*.12f)
-                cubicTo(w*.73f,h*.10f,w*.84f,h*.27f,w*.77f,h*.44f)
-                if (female) {
-                    cubicTo(w*.69f,h*.34f,w*.65f,h*.27f,w*.57f,h*.27f)
-                    cubicTo(w*.48f,h*.38f,w*.37f,h*.34f,w*.22f,h*.43f)
-                } else {
+                drawOval(skin, topLeft=p(.24f,.20f), size=androidx.compose.ui.geometry.Size(w*.52f,h*.65f))
+                val fringe=Path().apply {
+                    moveTo(w*.22f,h*.43f); cubicTo(w*.19f,h*.18f,w*.32f,h*.09f,w*.51f,h*.12f)
+                    cubicTo(w*.73f,h*.10f,w*.84f,h*.27f,w*.77f,h*.44f)
                     cubicTo(w*.68f,h*.34f,w*.61f,h*.23f,w*.53f,h*.24f)
-                    cubicTo(w*.43f,h*.20f,w*.34f,h*.31f,w*.22f,h*.43f)
+                    cubicTo(w*.43f,h*.20f,w*.34f,h*.31f,w*.22f,h*.43f); close()
                 }
-                close()
-            }
-            drawPath(fringe, hair)
-            if (female) {
-                val leftLock = Path().apply {
-                    moveTo(w*.25f,h*.35f); cubicTo(w*.17f,h*.48f,w*.19f,h*.77f,w*.25f,h*.91f)
-                    cubicTo(w*.32f,h*.96f,w*.34f,h*.77f,w*.32f,h*.61f); close()
-                }
-                val rightLock = Path().apply {
-                    moveTo(w*.75f,h*.34f); cubicTo(w*.84f,h*.49f,w*.82f,h*.78f,w*.75f,h*.92f)
-                    cubicTo(w*.68f,h*.96f,w*.67f,h*.76f,w*.69f,h*.60f); close()
-                }
-                drawPath(leftLock,hair); drawPath(rightLock,hair)
-                drawPath(Path().apply { moveTo(w*.31f,h*.22f); cubicTo(w*.42f,h*.11f,w*.62f,h*.12f,w*.73f,h*.29f) },
-                    hairLight, style=Stroke(width=w*.025f, cap=androidx.compose.ui.graphics.StrokeCap.Round))
-            } else {
+                drawPath(fringe,hair)
                 drawPath(Path().apply { moveTo(w*.28f,h*.27f); cubicTo(w*.39f,h*.13f,w*.59f,h*.13f,w*.73f,h*.23f) },
-                    hairLight, style=Stroke(width=w*.035f, cap=androidx.compose.ui.graphics.StrokeCap.Round))
-                drawPath(Path().apply { moveTo(w*.30f,h*.34f); cubicTo(w*.43f,h*.23f,w*.57f,h*.20f,w*.70f,h*.29f) },
-                    hairLight, style=Stroke(width=w*.018f, cap=androidx.compose.ui.graphics.StrokeCap.Round))
+                    shine, style=Stroke(width=w*.03f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
             }
 
-            // Brows, expressive eyes, irises and catchlights.
-            val browY = if (female) .405f else .40f
-            drawLine(hair, p(.34f,browY), p(.45f,browY-.012f), w*.025f, cap=androidx.compose.ui.graphics.StrokeCap.Round)
-            drawLine(hair, p(.55f,browY-.012f), p(.66f,browY), w*.025f, cap=androidx.compose.ui.graphics.StrokeCap.Round)
-            for (x in listOf(.395f,.605f)) {
-                drawOval(Color.White, topLeft=p(x-.067f,.435f), size=androidx.compose.ui.geometry.Size(w*.134f,h*.075f))
-                drawCircle(Color(0xFF6C8D9A), radius=w*.032f, center=p(x,.473f))
-                drawCircle(eye, radius=w*.019f, center=p(x,.476f))
-                drawCircle(Color.White, radius=w*.009f, center=p(x-.009f,.463f))
+            val browY=if(female) .405f else .40f
+            drawLine(hair,p(.34f,browY),p(.45f,browY-.012f),w*.025f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(hair,p(.55f,browY-.012f),p(.66f,browY),w*.025f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            for(x in listOf(.395f,.605f)) {
+                drawOval(Color.White,topLeft=p(x-.067f,.435f),size=androidx.compose.ui.geometry.Size(w*.134f,h*.075f))
+                drawCircle(if(female) Color(0xFF6B8C9D) else Color(0xFF6C8D9A),radius=w*.032f,center=p(x,.473f))
+                drawCircle(eye,radius=w*.019f,center=p(x,.476f))
+                drawCircle(Color.White,radius=w*.009f,center=p(x-.009f,.463f))
             }
-            // Nose and natural smile.
-            drawLine(skinShade.copy(alpha=.75f), p(.50f,.49f), p(.485f,.57f), w*.012f, cap=androidx.compose.ui.graphics.StrokeCap.Round)
-            drawPath(Path().apply {
-                moveTo(w*.435f,h*.665f); quadraticTo(w*.50f,h*.715f,w*.565f,h*.665f)
-            }, Color(0xFFB96870), style=Stroke(width=w*.021f, cap=androidx.compose.ui.graphics.StrokeCap.Round))
-            drawCircle(Color(0xFFE89C9C).copy(alpha=.28f), radius=w*.055f, center=p(.33f,.59f))
-            drawCircle(Color(0xFFE89C9C).copy(alpha=.28f), radius=w*.055f, center=p(.67f,.59f))
+            drawLine(shade.copy(alpha=.75f),p(.50f,.49f),p(.485f,.57f),w*.012f,cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            drawPath(Path().apply { moveTo(w*.435f,h*.665f); quadraticTo(w*.50f,h*.715f,w*.565f,h*.665f) },
+                Color(0xFFB96870),style=Stroke(width=w*.021f,cap=androidx.compose.ui.graphics.StrokeCap.Round))
+            drawCircle(Color(0xFFE89C9C).copy(alpha=.28f),radius=w*.055f,center=p(.33f,.59f))
+            drawCircle(Color(0xFFE89C9C).copy(alpha=.28f),radius=w*.055f,center=p(.67f,.59f))
         }
     }
 }
