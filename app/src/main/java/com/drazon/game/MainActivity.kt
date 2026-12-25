@@ -111,6 +111,8 @@ fun DrazonGame() {
     var xp by remember { mutableIntStateOf(prefs.getInt("xp", 0)) }
     var wins by remember { mutableIntStateOf(prefs.getInt("wins", 0)) }
     var english by remember { mutableStateOf(prefs.getBoolean("english", false)) }
+    var monochrome by remember { mutableStateOf(prefs.getBoolean("monochrome", false)) }
+    var musicEnabled by remember { mutableStateOf(prefs.getBoolean("music_enabled", true)) }
     var playerName by remember { mutableStateOf(prefs.getString("player_name", "") ?: "") }
     var avatarType by remember { mutableIntStateOf(prefs.getInt("avatar_type", 0)) }
     var page by remember { mutableStateOf(if (prefs.getBoolean("onboarding_done", false)) "home" else "onboarding") }
@@ -131,9 +133,12 @@ fun DrazonGame() {
         prefs.edit().putInt("xp", xp).apply()
     }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = palette[1], background = bg, surface = Color.White)) {
+    val pageBg = if (monochrome) Color(0xFFF0F0F0) else bg
+    val cardBg = Color.White
+    val textColor = if (monochrome) Color(0xFF202020) else ink
+    MaterialTheme(colorScheme = lightColorScheme(primary = if (monochrome) Color.DarkGray else palette[1], background = pageBg, surface = cardBg)) {
         CompositionLocalProvider(LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl) {
-            Scaffold(containerColor = bg, bottomBar = {
+            Scaffold(containerColor = pageBg, bottomBar = {
                 if (page != "onboarding") {
                 NavigationBar(containerColor = Color.White) {
                     NavigationBarItem(selected = page == "home" || page == "trade", onClick = { page = "home" }, icon = { Text("🏠") }, label = { Text(if (english) "Home" else "خانه") })
@@ -142,7 +147,7 @@ fun DrazonGame() {
                 }
             }) { padding ->
                 LazyColumn(
-                    Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp),
+                    Modifier.fillMaxSize().background(pageBg).padding(padding).padding(horizontal = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = PaddingValues(top = 18.dp, bottom = 24.dp)
                 ) {
@@ -176,7 +181,7 @@ fun DrazonGame() {
                                             border = BorderStroke(if (isChosen) 3.dp else 1.dp, if (isChosen) palette[avatar] else Color(0xFFE7EAF5)),
                                             shadowElevation = if (isChosen) 4.dp else 1.dp) {
                                             Column(Modifier.padding(vertical = 22.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                Text(if (avatar == 0) "🧑🏻‍🚀" else "👩🏻‍🚀", fontSize = 62.sp)
+                                                Text(if (avatar == 0) "🧑🏻" else "👩🏻", fontSize = 62.sp)
                                                 Text(if (english) { if (avatar == 0) "BOY HERO" else "GIRL HERO" } else { if (avatar == 0) "قهرمان پسر" else "قهرمان دختر" }, color = ink, fontWeight = FontWeight.Black)
                                                 Text(if (isChosen) (if (english) "SELECTED ✓" else "انتخاب شد ✓") else (if (english) "TAP TO SELECT" else "برای انتخاب بزن"), color = palette[avatar], fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             }
@@ -216,7 +221,7 @@ fun DrazonGame() {
                                     Text("⭐ " + xp + " XP     🏅 " + wins, color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            item { GameCard(3, "🎯", if (english) "Gold market challenge" else "چالش بازار طلا", if (english) "Three virtual market scenarios" else "سه سناریوی آموزشی بازار") { page = "trade"; scenarioAnswered = false; scenarioChoice = "" } }
+                            item { GameCard(3, "🎯", if (english) "Market prediction challenge" else "چالش پیش‌بینی بازار", if (english) "Three virtual market scenarios" else "سه سناریوی آموزشی بازار") { page = "trade"; scenarioAnswered = false; scenarioChoice = "" } }
                             item { GameCard(2, "🎓", if (english) "Trading academy" else "آکادمی معامله‌گری", if (english) "Five lessons with quizzes" else "پنج درس همراه آزمون") { page = "academy" } }
                             item { GameCard(4, "🗺️", if (english) "3D adventure world" else "جهان ماجراجویی سه‌بعدی", if (english) "Explore islands and unlock missions" else "جزیره‌ها را کشف کن و مأموریت‌ها را باز کن") { page = "map" } }
                         }
@@ -329,8 +334,45 @@ fun DrazonGame() {
                             }
                         }
                         "settings" -> {
-                            item { Text(if (english) "SETTINGS" else "تنظیمات", color = ink, fontSize = 23.sp, fontWeight = FontWeight.Black) }
-                            item { InfoPanel(if (english) "Settings will be available here soon." else "بخش تنظیمات به‌زودی در همین قسمت تکمیل می‌شود.") }
+                            item { Text(if (english) "SETTINGS" else "تنظیمات", color = textColor, fontSize = 23.sp, fontWeight = FontWeight.Black) }
+                            item {
+                                Column(Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(24.dp)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    Text(if (avatarType == 0) "🧑🏻" else "👩🏻", fontSize = 76.sp)
+                                    Text(playerName.ifBlank { if (english) "Your hero" else "قهرمان تو" }, color = textColor, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                                    Text(if (english) "YOUR MEDALS" else "مدال‌های من", color = textColor, fontWeight = FontWeight.Bold)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("🏅", fontSize = 30.sp); Text(if (english) "Trader Test" else "آزمون تریدر", fontSize = 10.sp, color = textColor) }
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("🥇", fontSize = 30.sp); Text(if (english) "Market" else "بازار", fontSize = 10.sp, color = textColor) }
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("🏆", fontSize = 30.sp); Text(if (english) "Mission" else "مأموریت", fontSize = 10.sp, color = textColor) }
+                                    }
+                                }
+                            }
+                            item {
+                                Column(Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(20.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Text(if (english) "GAME SETTINGS" else "تنظیمات بازی", color = textColor, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(if (english) "Background music" else "موسیقی پس‌زمینه", color = textColor, fontWeight = FontWeight.Bold)
+                                            Text(if (english) "Music control; audio file will be added in the audio package" else "کلید کنترل موسیقی؛ فایل موسیقی باید جداگانه اضافه شود", color = textColor.copy(alpha = 0.65f), fontSize = 11.sp)
+                                        }
+                                        Switch(checked = musicEnabled, onCheckedChange = { musicEnabled = it; prefs.edit().putBoolean("music_enabled", it).apply() })
+                                    }
+                                    Divider()
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(if (english) "Black & white theme" else "تم سیاه‌وسفید", color = textColor, fontWeight = FontWeight.Bold)
+                                            Text(if (english) "Switch the game appearance" else "تغییر ظاهر بازی به حالت تک‌رنگ", color = textColor.copy(alpha = 0.65f), fontSize = 11.sp)
+                                        }
+                                        Switch(checked = monochrome, onCheckedChange = { monochrome = it; prefs.edit().putBoolean("monochrome", it).apply() })
+                                    }
+                                    Divider()
+                                    Text(if (english) "LANGUAGE / زبان" else "زبان بازی", color = textColor, fontWeight = FontWeight.Bold)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Button(onClick = { english = false; prefs.edit().putBoolean("english", false).apply() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (!english) palette[1] else Color.LightGray)) { Text("فارسی") }
+                                        Button(onClick = { english = true; prefs.edit().putBoolean("english", true).apply() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (english) palette[1] else Color.LightGray)) { Text("ENGLISH") }
+                                    }
+                                }
+                            }
                         }
                         "trade" -> {
                             val scenario = scenarios[scenarioIndex]
