@@ -13,6 +13,7 @@ import java.nio.FloatBuffer
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -148,7 +153,7 @@ fun DrazonGame() {
             val seconds = 8
             val sampleCount = sampleRate * seconds
             val pcm = ShortArray(sampleCount)
-            val melody = doubleArrayOf(261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23)
+            val melody = doubleArrayOf(392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 523.25, 659.25)
             for (i in 0 until sampleCount) {
                 val t = i.toDouble() / sampleRate
                 val note = melody[(t.toInt() % melody.size)]
@@ -157,7 +162,7 @@ fun DrazonGame() {
                 val wave = kotlin.math.sin(2.0 * Math.PI * note * t) * 0.58 +
                     kotlin.math.sin(2.0 * Math.PI * (note / 2.0) * t) * 0.24 +
                     kotlin.math.sin(2.0 * Math.PI * (note * 1.5) * t) * 0.08
-                pcm[i] = (wave * envelope * 2300.0).toInt().toShort()
+                pcm[i] = (wave * envelope * 16100.0).coerceIn(-32700.0, 32700.0).toInt().toShort()
             }
             try {
                 musicTrack = AudioTrack(
@@ -166,7 +171,7 @@ fun DrazonGame() {
                 )
                 musicTrack?.write(pcm, 0, pcm.size)
                 musicTrack?.setLoopPoints(0, pcm.size, -1)
-                musicTrack?.setVolume(0.18f)
+                musicTrack?.setVolume(1.0f)
                 musicTrack?.play()
             } catch (_: Exception) {
                 musicTrack?.release()
@@ -229,7 +234,7 @@ fun DrazonGame() {
                                             border = BorderStroke(if (isChosen) 3.dp else 1.dp, if (isChosen) uiPalette[avatar] else Color(0xFFE7EAF5)),
                                             shadowElevation = if (isChosen) 4.dp else 1.dp) {
                                             Column(Modifier.padding(vertical = 22.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                Text(if (avatar == 0) "🧑🏻" else "👩🏻", fontSize = 62.sp)
+                                                CharacterPortrait(avatarType = avatar, modifier = Modifier.size(width = 116.dp, height = 142.dp))
                                                 Text(if (english) { if (avatar == 0) "BOY HERO" else "GIRL HERO" } else { if (avatar == 0) "قهرمان پسر" else "قهرمان دختر" }, color = textColor, fontWeight = FontWeight.Black)
                                                 Text(if (isChosen) (if (english) "SELECTED ✓" else "انتخاب شد ✓") else (if (english) "TAP TO SELECT" else "برای انتخاب بزن"), color = uiPalette[avatar], fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                             }
@@ -385,7 +390,7 @@ fun DrazonGame() {
                             item { Text(if (english) "SETTINGS" else "تنظیمات", color = textColor, fontSize = 23.sp, fontWeight = FontWeight.Black) }
                             item {
                                 Column(Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(24.dp)).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                    Text(if (avatarType == 0) "🧑🏻" else "👩🏻", fontSize = 76.sp)
+                                    CharacterPortrait(avatarType = avatarType, modifier = Modifier.size(width = 150.dp, height = 178.dp))
                                     Text(playerName.ifBlank { if (english) "Your hero" else "قهرمان تو" }, color = textColor, fontSize = 22.sp, fontWeight = FontWeight.Black)
                                     Text(if (english) "YOUR MEDALS" else "مدال‌های من", color = textColor, fontWeight = FontWeight.Bold)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -470,6 +475,56 @@ fun DrazonGame() {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun CharacterPortrait(avatarType: Int, modifier: Modifier = Modifier) {
+    val female = avatarType == 1
+    val hair = if (female) Color(0xFF49304F) else Color(0xFF382A25)
+    val skin = Color(0xFFF2BE98)
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        // Soft portrait backdrop
+        drawCircle(brush = Brush.radialGradient(listOf(Color(0xFFFFFFFF), if (female) Color(0xFFFFD8EF) else Color(0xFFC9EFFF)), center = Offset(w * .5f, h * .48f), radius = w * .68f), radius = w * .49f, center = Offset(w * .5f, h * .49f))
+        // Hair silhouette and shoulders
+        drawOval(hair, topLeft = Offset(w * .18f, h * .12f), size = Size(w * .64f, h * .62f))
+        drawOval(brush = Brush.verticalGradient(listOf(if (female) Color(0xFFDA70A8) else Color(0xFF4289C8), if (female) Color(0xFF853D83) else Color(0xFF254D88)), h * .72f, h), topLeft = Offset(w * .12f, h * .72f), size = Size(w * .76f, h * .38f))
+        drawRoundRect(skin, topLeft = Offset(w * .42f, h * .60f), size = Size(w * .16f, h * .20f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * .05f))
+        // Face with soft natural shading
+        drawOval(brush = Brush.linearGradient(listOf(Color(0xFFFFD9B9), skin, Color(0xFFD99678)), Offset(w * .25f, h * .25f), Offset(w * .75f, h * .68f)), topLeft = Offset(w * .27f, h * .20f), size = Size(w * .46f, h * .49f))
+        // Hairline and hairstyle
+        if (female) {
+            drawOval(hair, topLeft = Offset(w * .18f, h * .13f), size = Size(w * .64f, h * .34f))
+            drawOval(hair, topLeft = Offset(w * .16f, h * .28f), size = Size(w * .16f, h * .47f))
+            drawOval(hair, topLeft = Offset(w * .68f, h * .27f), size = Size(w * .16f, h * .49f))
+            drawOval(Color(0xFF65415D), topLeft = Offset(w * .43f, h * .12f), size = Size(w * .25f, h * .16f))
+        } else {
+            drawOval(hair, topLeft = Offset(w * .25f, h * .14f), size = Size(w * .50f, h * .19f))
+            val fringe = Path().apply {
+                moveTo(w * .27f, h * .31f); quadraticTo(w * .38f, h * .12f, w * .52f, h * .25f)
+                quadraticTo(w * .63f, h * .14f, w * .73f, h * .31f)
+                lineTo(w * .27f, h * .34f); close()
+            }
+            drawPath(fringe, hair)
+        }
+        // Ears, eyes, brows, nose and smile
+        drawOval(skin, topLeft = Offset(w * .23f, h * .40f), size = Size(w * .08f, h * .13f))
+        drawOval(skin, topLeft = Offset(w * .69f, h * .40f), size = Size(w * .08f, h * .13f))
+        for (x in listOf(.40f, .60f)) {
+            drawLine(Color(0xFF513A36), Offset(w * (x - .065f), h * .405f), Offset(w * (x + .045f), h * .395f), strokeWidth = w * .018f)
+            drawOval(Color(0xFFFFFFFF), topLeft = Offset(w * (x - .052f), h * .425f), size = Size(w * .105f, h * .052f))
+            drawCircle(Color(0xFF493A36), radius = w * .018f, center = Offset(w * x, h * .451f))
+            drawCircle(Color(0xFFFFFFFF), radius = w * .006f, center = Offset(w * (x - .006f), h * .444f))
+        }
+        drawLine(Color(0xFFC78D75), Offset(w * .51f, h * .46f), Offset(w * .49f, h * .54f), strokeWidth = w * .012f)
+        drawLine(Color(0xFF9D555A), Offset(w * .44f, h * .59f), Offset(w * .56f, h * .59f), strokeWidth = w * .014f)
+        drawCircle(Color(0xFFE99C91).copy(alpha = .38f), w * .035f, Offset(w * .35f, h * .54f))
+        drawCircle(Color(0xFFE99C91).copy(alpha = .38f), w * .65f, Offset(w * .54f, h * .54f))
+        // Subtle portrait highlight
+        drawOval(Color.White.copy(alpha = .16f), topLeft = Offset(w * .34f, h * .24f), size = Size(w * .12f, h * .25f))
     }
 }
 
