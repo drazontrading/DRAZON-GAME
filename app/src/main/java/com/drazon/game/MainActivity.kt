@@ -463,38 +463,93 @@ fun DrazonGame() {
 @Composable
 private fun CharacterPortrait(avatarType: Int, modifier: Modifier = Modifier) {
     val female = avatarType == 1
-    val backdrop = if (female) listOf(Color(0xFFFFE5F2), Color(0xFFE9DFFF))
-        else listOf(Color(0xFFDDF6FF), Color(0xFFE2E9FF))
+    val backdrop = if (female) listOf(Color(0xFFFFE6F1), Color(0xFFE7E0FF))
+        else listOf(Color(0xFFDDF5FF), Color(0xFFE5E9FF))
     Box(modifier.background(Brush.linearGradient(backdrop), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width * 0.5f
-            val cy = size.height * 0.49f
-            val r = size.minDimension * 0.34f
-            val skin = Color(0xFFE8B995)
-            val hair = if (female) Color(0xFF60445A) else Color(0xFF443B38)
-            // A clean head-only portrait: no torso, clothing, labels or decorative text.
+            val w = size.width
+            val h = size.height
+            fun p(x: Float, y: Float) = Offset(w * x, h * y)
+            val skin = Color(0xFFF1C6A7)
+            val skinShade = Color(0xFFD99F82)
+            val hair = if (female) Color(0xFF68405D) else Color(0xFF49352F)
+            val hairLight = if (female) Color(0xFF9B668A) else Color(0xFF806052)
+            val eye = Color(0xFF4A332D)
+
+            // Hair silhouette behind the face.
             if (female) {
-                drawCircle(hair, radius = r * 1.10f, center = Offset(cx, cy + r * 0.02f))
+                val back = Path().apply {
+                    moveTo(w*.22f,h*.43f); cubicTo(w*.15f,h*.16f,w*.31f,h*.07f,w*.50f,h*.09f)
+                    cubicTo(w*.79f,h*.07f,w*.88f,h*.28f,w*.79f,h*.58f)
+                    lineTo(w*.76f,h*.91f); cubicTo(w*.68f,h*.98f,w*.62f,h*.83f,w*.60f,h*.66f)
+                    lineTo(w*.39f,h*.66f); cubicTo(w*.36f,h*.88f,w*.27f,h*.98f,w*.20f,h*.88f)
+                    close()
+                }
+                drawPath(back, hair)
             } else {
-                drawArc(hair, 180f, 180f, true,
-                    topLeft = Offset(cx-r, cy-r*1.03f), size = Size(r*2f, r*1.45f))
+                drawOval(hair, topLeft=p(.19f,.12f), size=androidx.compose.ui.geometry.Size(w*.62f,h*.54f))
             }
-            drawCircle(skin, radius = r * 0.91f, center = Offset(cx, cy + r * 0.08f))
-            drawArc(hair, 180f, 180f, true,
-                topLeft = Offset(cx-r*0.94f, cy-r*0.94f), size = Size(r*1.88f, r*1.12f))
+
+            // Ears and softly shaped face.
+            drawOval(skinShade, topLeft=p(.18f,.39f), size=androidx.compose.ui.geometry.Size(w*.16f,h*.23f))
+            drawOval(skinShade, topLeft=p(.66f,.39f), size=androidx.compose.ui.geometry.Size(w*.16f,h*.23f))
+            drawOval(skin, topLeft=p(.24f,.20f), size=androidx.compose.ui.geometry.Size(w*.52f,h*.65f))
+            drawOval(Color(0xFFFFD8BE).copy(alpha=.55f), topLeft=p(.31f,.25f), size=androidx.compose.ui.geometry.Size(w*.38f,h*.48f))
+
+            // Hairline and hairstyle.
+            val fringe = Path().apply {
+                moveTo(w*.22f,h*.43f)
+                cubicTo(w*.19f,h*.18f,w*.32f,h*.09f,w*.51f,h*.12f)
+                cubicTo(w*.73f,h*.10f,w*.84f,h*.27f,w*.77f,h*.44f)
+                if (female) {
+                    cubicTo(w*.69f,h*.34f,w*.65f,h*.27f,w*.57f,h*.27f)
+                    cubicTo(w*.48f,h*.38f,w*.37f,h*.34f,w*.22f,h*.43f)
+                } else {
+                    cubicTo(w*.68f,h*.34f,w*.61f,h*.23f,w*.53f,h*.24f)
+                    cubicTo(w*.43f,h*.20f,w*.34f,h*.31f,w*.22f,h*.43f)
+                }
+                close()
+            }
+            drawPath(fringe, hair)
             if (female) {
-                drawRoundRect(hair, topLeft = Offset(cx-r*0.98f, cy-r*0.05f),
-                    size = Size(r*0.30f, r*1.28f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r*0.14f))
-                drawRoundRect(hair, topLeft = Offset(cx+r*0.68f, cy-r*0.05f),
-                    size = Size(r*0.30f, r*1.28f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r*0.14f))
+                val leftLock = Path().apply {
+                    moveTo(w*.25f,h*.35f); cubicTo(w*.17f,h*.48f,w*.19f,h*.77f,w*.25f,h*.91f)
+                    cubicTo(w*.32f,h*.96f,w*.34f,h*.77f,w*.32f,h*.61f); close()
+                }
+                val rightLock = Path().apply {
+                    moveTo(w*.75f,h*.34f); cubicTo(w*.84f,h*.49f,w*.82f,h*.78f,w*.75f,h*.92f)
+                    cubicTo(w*.68f,h*.96f,w*.67f,h*.76f,w*.69f,h*.60f); close()
+                }
+                drawPath(leftLock,hair); drawPath(rightLock,hair)
+                drawPath(Path().apply { moveTo(w*.31f,h*.22f); cubicTo(w*.42f,h*.11f,w*.62f,h*.12f,w*.73f,h*.29f) },
+                    hairLight, style=Stroke(width=w*.025f, cap=androidx.compose.ui.graphics.StrokeCap.Round))
+            } else {
+                drawPath(Path().apply { moveTo(w*.28f,h*.27f); cubicTo(w*.39f,h*.13f,w*.59f,h*.13f,w*.73f,h*.23f) },
+                    hairLight, style=Stroke(width=w*.035f, cap=androidx.compose.ui.graphics.StrokeCap.Round))
+                drawPath(Path().apply { moveTo(w*.30f,h*.34f); cubicTo(w*.43f,h*.23f,w*.57f,h*.20f,w*.70f,h*.29f) },
+                    hairLight, style=Stroke(width=w*.018f, cap=androidx.compose.ui.graphics.StrokeCap.Round))
             }
-            drawCircle(Color(0xFF44352F), radius = r*0.065f, center = Offset(cx-r*0.32f, cy+r*0.12f))
-            drawCircle(Color(0xFF44352F), radius = r*0.065f, center = Offset(cx+r*0.32f, cy+r*0.12f))
-            drawLine(Color(0xFF9B6255), Offset(cx-r*0.12f,cy+r*0.48f), Offset(cx+r*0.12f,cy+r*0.48f), strokeWidth = r*0.035f)
+
+            // Brows, expressive eyes, irises and catchlights.
+            val browY = if (female) .405f else .40f
+            drawLine(hair, p(.34f,browY), p(.45f,browY-.012f), w*.025f, cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(hair, p(.55f,browY-.012f), p(.66f,browY), w*.025f, cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            for (x in listOf(.395f,.605f)) {
+                drawOval(Color.White, topLeft=p(x-.067f,.435f), size=androidx.compose.ui.geometry.Size(w*.134f,h*.075f))
+                drawCircle(Color(0xFF6C8D9A), radius=w*.032f, center=p(x,.473f))
+                drawCircle(eye, radius=w*.019f, center=p(x,.476f))
+                drawCircle(Color.White, radius=w*.009f, center=p(x-.009f,.463f))
+            }
+            // Nose and natural smile.
+            drawLine(skinShade.copy(alpha=.75f), p(.50f,.49f), p(.485f,.57f), w*.012f, cap=androidx.compose.ui.graphics.StrokeCap.Round)
+            drawPath(Path().apply {
+                moveTo(w*.435f,h*.665f); quadraticTo(w*.50f,h*.715f,w*.565f,h*.665f)
+            }, Color(0xFFB96870), style=Stroke(width=w*.021f, cap=androidx.compose.ui.graphics.StrokeCap.Round))
+            drawCircle(Color(0xFFE89C9C).copy(alpha=.28f), radius=w*.055f, center=p(.33f,.59f))
+            drawCircle(Color(0xFFE89C9C).copy(alpha=.28f), radius=w*.055f, center=p(.67f,.59f))
         }
     }
 }
-
 @Composable
 private fun InfoPanel(monochrome: Boolean, message: String) {
     val panel = if (monochrome) Color(0xFF252525) else Color.White
@@ -508,7 +563,7 @@ private fun InfoPanel(monochrome: Boolean, message: String) {
 private fun GameCard(colorIndex: Int, emoji: String, heading: String, subtitle: String, monochrome: Boolean, onClick: () -> Unit) {
     val panel = if (monochrome) Color(0xFF252525) else Color.White
     val foreground = if (monochrome) Color.White else ink
-    val accent = if (monochrome) Color(0xFFBDBDBD) else palette[colorIndex]
+    val accent = if (monochrome) Color(0xFFBDBDBD) else palette[colorIndex % palette.size]
     Surface(onClick = onClick, color = panel, shape = RoundedCornerShape(22.dp), shadowElevation = 2.dp) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(54.dp).background(accent.copy(alpha = 0.22f), RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 27.sp) }
