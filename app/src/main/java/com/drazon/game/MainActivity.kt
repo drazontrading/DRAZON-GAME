@@ -153,16 +153,37 @@ fun DrazonGame() {
             val seconds = 8
             val sampleCount = sampleRate * seconds
             val pcm = ShortArray(sampleCount)
-            val melody = doubleArrayOf(392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 523.25, 659.25)
+            // Original upbeat arcade/adventure loop: punchy kick, snare, hi-hats,
+            // driving bass and a bright synth hook. No external copyrighted track.
+            val lead = doubleArrayOf(523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99,
+                523.25, 659.25, 987.77, 880.00, 783.99, 698.46, 659.25, 587.33)
+            val beatSeconds = 0.5 // 120 BPM
             for (i in 0 until sampleCount) {
                 val t = i.toDouble() / sampleRate
-                val note = melody[(t.toInt() % melody.size)]
-                val local = t % 1.0
-                val envelope = (minOf(local / 0.12, (1.0 - local) / 0.18, 1.0)).coerceAtLeast(0.0)
-                val wave = kotlin.math.sin(2.0 * Math.PI * note * t) * 0.58 +
-                    kotlin.math.sin(2.0 * Math.PI * (note / 2.0) * t) * 0.24 +
-                    kotlin.math.sin(2.0 * Math.PI * (note * 1.5) * t) * 0.08
-                pcm[i] = (wave * envelope * 16100.0).coerceIn(-32700.0, 32700.0).toInt().toShort()
+                val beatPhase = (t % beatSeconds) / beatSeconds
+                val beatIndex = (t / beatSeconds).toInt()
+                val barPhase = t % 2.0
+                val kickEnv = if (beatPhase < 0.22) kotlin.math.exp(-beatPhase * 22.0) else 0.0
+                val kickFreq = 48.0 + 92.0 * kotlin.math.exp(-beatPhase * 18.0)
+                val kick = kotlin.math.sin(2.0 * Math.PI * kickFreq * t) * kickEnv * 0.72
+                val snarePhase = (t % 1.0)
+                val snareEnv = if (snarePhase in 0.0..0.19) kotlin.math.exp(-snarePhase * 24.0) else 0.0
+                val noise = kotlin.math.sin(i * 12.9898) * kotlin.math.sin(i * 0.173 + 1.7)
+                val snare = noise * snareEnv * 0.23
+                val hatPhase = (t % 0.25)
+                val hatEnv = kotlin.math.exp(-hatPhase * 75.0)
+                val hats = kotlin.math.sin(i * 0.731) * hatEnv * 0.075
+                val bassNote = doubleArrayOf(130.81, 130.81, 174.61, 196.00)[(beatIndex / 2) % 4]
+                val bass = kotlin.math.sin(2.0 * Math.PI * bassNote * t) * 0.20 +
+                    kotlin.math.sin(2.0 * Math.PI * bassNote * 2.0 * t) * 0.07
+                val noteIndex = ((t / 0.25).toInt() % lead.size)
+                val noteLocal = (t % 0.25)
+                val leadEnv = minOf(1.0, noteLocal / 0.018, (0.25 - noteLocal) / 0.055).coerceAtLeast(0.0)
+                val synth = (kotlin.math.sin(2.0 * Math.PI * lead[noteIndex] * t) * 0.20 +
+                    kotlin.math.sin(2.0 * Math.PI * lead[noteIndex] * 2.0 * t) * 0.055) * leadEnv
+                val accent = if (barPhase < 0.03) 0.04 else 0.0
+                val mix = (kick + snare + hats + bass + synth + accent).coerceIn(-0.95, 0.95)
+                pcm[i] = (mix * 25000.0).toInt().toShort()
             }
             try {
                 musicTrack = AudioTrack(
@@ -406,7 +427,7 @@ fun DrazonGame() {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                         Column(Modifier.weight(1f)) {
                                             Text(if (english) "Background music" else "موسیقی پس‌زمینه", color = textColor, fontWeight = FontWeight.Bold)
-                                            Text(if (english) "Soft instrumental loop • plays across the game" else "موسیقی ملایم بی‌کلام • هنگام بازی به‌صورت پیوسته پخش می‌شود", color = textColor.copy(alpha = 0.65f), fontSize = 11.sp)
+                                            Text(if (english) "Upbeat arcade beat • plays across the game" else "موسیقی الکترونیک پرانرژی با ضرب گیمینگ • پخش پیوسته در بازی", color = textColor.copy(alpha = 0.65f), fontSize = 11.sp)
                                         }
                                         Switch(checked = musicEnabled, onCheckedChange = { musicEnabled = it; prefs.edit().putBoolean("music_enabled", it).apply() })
                                     }
