@@ -85,6 +85,10 @@ fun DrazonGame() {
     var scenarioIndex by remember { mutableIntStateOf(prefs.getInt("scenario", 0) % scenarios.size) }
     var scenarioChoice by remember { mutableStateOf("") }
     var scenarioAnswered by remember { mutableStateOf(false) }
+    val questionBankVersion = prefs.getInt("question_bank_version", 0)
+    if (questionBankVersion != 2) {
+        prefs.edit().remove("completed").putInt("question_bank_version", 2).apply()
+    }
     val completed = remember {
         mutableStateListOf<Int>().also { list ->
             list.addAll((prefs.getStringSet("completed", emptySet()) ?: emptySet()).mapNotNull { it.toIntOrNull() })
@@ -406,7 +410,7 @@ fun DrazonGame() {
                         }
                         "trade" -> {
                             val scenario = scenarios[scenarioIndex]
-                            item { Text("XAUUSD • DEMO MARKET", color = textColor, fontSize = 20.sp, fontWeight = FontWeight.Black) }
+                            item { Text(if (english) "MARKET SCENARIO ${scenarioIndex + 1} / 40 • XAUUSD" else "سناریوی بازار ${scenarioIndex + 1} از ۴۰ • طلا", color = textColor, fontSize = 20.sp, fontWeight = FontWeight.Black) }
                             item {
                                 Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFFB8F3FF), Color(0xFFE7DFFF))), RoundedCornerShape(24.dp)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(if (english) "Gold / US Dollar" else "طلا / دلار آمریکا", color = textColor, fontWeight = FontWeight.Bold)
@@ -489,7 +493,7 @@ private fun CharacterPortrait(avatarType: Int, modifier: Modifier = Modifier) {
             drawRoundRect(accent.copy(alpha = 0.25f), topLeft = Offset(size.width * 0.12f, size.height * 0.90f),
                 size = Size(size.width * 0.76f, size.height * 0.055f))
         }
-        Text(if (female) "HERO" else "HERO", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
+        Text(if (female) "HEROINE" else "HERO", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
             color = Color(0xFF26345A), fontSize = 9.sp, fontWeight = FontWeight.Black)
     }
 }
