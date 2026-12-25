@@ -309,7 +309,7 @@ fun DrazonGame() {
                                 item {
                                     Text(if (english) "TRADER TEST • QUESTION ${lessonIndex + 1} / 100" else "آزمون تریدر • سؤال ${lessonIndex + 1} از ۱۰۰", color = textColor, fontSize = 20.sp, fontWeight = FontWeight.Black)
                                     Spacer(Modifier.height(6.dp))
-                                    LinearProgressIndicator(progress = { (lessonIndex.toFloat() / lessons.size).coerceIn(0f,1f) }, modifier = Modifier.fillMaxWidth(), color = uiPalette[1])
+                                    LinearProgressIndicator(progress = (lessonIndex.toFloat() / lessons.size).coerceIn(0f,1f), modifier = Modifier.fillMaxWidth(), color = uiPalette[1])
                                     Text(if (english) "${completed.size} correct answers saved" else "${completed.size} پاسخ صحیح ثبت‌شده", color = uiPalette[1], fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                                 item { Text(if (english) lesson.en else lesson.fa, color = textColor, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
