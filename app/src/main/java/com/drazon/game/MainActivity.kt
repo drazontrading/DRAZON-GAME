@@ -138,7 +138,6 @@ fun DrazonGame() {
                 NavigationBar(containerColor = Color.White) {
                     NavigationBarItem(selected = page == "home" || page == "trade", onClick = { page = "home" }, icon = { Text("🏠") }, label = { Text(if (english) "Home" else "خانه") })
                     NavigationBarItem(selected = page == "academy" || page == "lesson", onClick = { page = "academy" }, icon = { Text("🎓") }, label = { Text(if (english) "Academy" else "آکادمی") })
-                    NavigationBarItem(selected = page == "profile", onClick = { page = "profile" }, icon = { Text("🏆") }, label = { Text(if (english) "Profile" else "پروفایل") })
                 }
                 }
             }) { padding ->
@@ -153,8 +152,8 @@ fun DrazonGame() {
                                 Text(if (playerName.isBlank()) (if (english) "DRAZON GAME" else "گیم درازون") else playerName, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
                                 Text("LEARN • PLAY • LEVEL UP", color = palette[1], fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
-                            TextButton(onClick = { english = !english; prefs.edit().putBoolean("english", english).apply() }) {
-                                Text(if (english) "فارسی" else "ENGLISH")
+                            IconButton(onClick = { page = "settings" }) {
+                                Text("⚙️", fontSize = 25.sp)
                             }
                         }
                     }
@@ -329,20 +328,9 @@ fun DrazonGame() {
                                 }
                             }
                         }
-                        "profile" -> {
-                            item {
-                                Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(palette[1], palette[4])), RoundedCornerShape(26.dp)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(if (avatarType == 0) "🧑🏻‍🚀" else "👩🏻‍🚀", fontSize = 54.sp)
-                                    Text(playerName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                    Text(if (english) "Gold Explorer" else "کاوشگر طلا", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                                    Text(xp.toString() + " XP  •  " + wins, color = Color.White)
-                                }
-                            }
-                            item { Text(if (english) "Learning progress" else "پیشرفت آموزشی", color = ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
-                            item { LinearProgressIndicator(progress = { completed.size / 5f }, modifier = Modifier.fillMaxWidth(), color = palette[1], trackColor = palette[0].copy(alpha = 0.2f)) }
-                            item { Text(if (english) completed.size.toString() + "/5 lessons completed" else completed.size.toString() + " از ۵ درس تکمیل شده", color = ink) }
-                            item { Text(if (english) "Your badges" else "مدال‌های تو", color = ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
-                            item { Text(if (completed.size >= 5) "🥉   🥈   🥇   💎   🏆" else "🥉   🔒   🔒   🔒   🔒", fontSize = 32.sp) }
+                        "settings" -> {
+                            item { Text(if (english) "SETTINGS" else "تنظیمات", color = ink, fontSize = 23.sp, fontWeight = FontWeight.Black) }
+                            item { InfoPanel(if (english) "Settings will be available here soon." else "بخش تنظیمات به‌زودی در همین قسمت تکمیل می‌شود.") }
                         }
                         "trade" -> {
                             val scenario = scenarios[scenarioIndex]
